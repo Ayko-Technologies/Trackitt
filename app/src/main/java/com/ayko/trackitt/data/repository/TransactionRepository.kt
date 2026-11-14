@@ -375,6 +375,27 @@ class TransactionRepository(
         budgetAlerts.onUpdated(before, before.copy(category = category.name, needsClassification = false))
     }
 
+    /**
+     * Subscriptions used to be filed under Bills. Moves payments the keywords now call a subscription
+     * out of Bills or Other, and businesses remembered as Bills that are subscription services. A
+     * payment the user put in any other category stays where they put it.
+     */
+    suspend fun moveSubscriptionsOutOfBills() {
+        val from = setOf(TransactionCategory.BILLS.name, TransactionCategory.OTHER.name)
+        val subscriptions = TransactionCategory.SUBSCRIPTIONS
+        merchantMappingDao.getAll()
+            .filter { it.category == TransactionCategory.BILLS.name }
+            .filter { smartCategorization.keywordCategoryOf(it.merchant, null, null) == subscriptions }
+            .forEach { merchantMappingDao.upsert(it.copy(category = subscriptions.name)) }
+        transactionDao.getAllChronological()
+            .filter { !it.isIncome && !it.isOwnTransfer && it.category in from }
+            .filter { smartCategorization.keywordCategoryOf(it.merchant, it.reference, it.note) == subscriptions }
+            .forEach { payment ->
+                transactionDao.updateCategory(payment.id, subscriptions.name)
+                if (payment.needsClassification) transactionDao.updateNeedsClassification(payment.id, false)
+            }
+    }
+
     /** Forgets categories remembered for payment services before they stopped being remembered. */
     suspend fun forgetPaymentServiceCategories() {
         merchantMappingDao.getAll()
