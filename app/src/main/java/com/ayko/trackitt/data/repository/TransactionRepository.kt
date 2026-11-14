@@ -377,8 +377,8 @@ class TransactionRepository(
 
     /**
      * Subscriptions used to be filed under Bills. Moves payments the keywords now call a subscription
-     * out of Bills or Other, and businesses remembered as Bills that are subscription services. A
-     * payment the user put in any other category stays where they put it.
+     * out of Bills or Other, payments whose note names a subscription, and businesses remembered as
+     * Bills that are subscription services. Anything else stays where it is.
      */
     suspend fun moveSubscriptionsOutOfBills() {
         val from = setOf(TransactionCategory.BILLS.name, TransactionCategory.OTHER.name)
@@ -388,8 +388,13 @@ class TransactionRepository(
             .filter { smartCategorization.keywordCategoryOf(it.merchant, null, null) == subscriptions }
             .forEach { merchantMappingDao.upsert(it.copy(category = subscriptions.name)) }
         transactionDao.getAllChronological()
-            .filter { !it.isIncome && !it.isOwnTransfer && it.category in from }
-            .filter { smartCategorization.keywordCategoryOf(it.merchant, it.reference, it.note) == subscriptions }
+            .filter { !it.isIncome && !it.isOwnTransfer && it.category != subscriptions.name }
+            .filter { payment ->
+                // The user's own note says best what a payment was for, whatever it was filed under.
+                val noted = payment.note?.let { smartCategorization.purposeOf(null, it) } == subscriptions
+                noted || payment.category in from &&
+                    smartCategorization.keywordCategoryOf(payment.merchant, payment.reference, payment.note) == subscriptions
+            }
             .forEach { payment ->
                 transactionDao.updateCategory(payment.id, subscriptions.name)
                 if (payment.needsClassification) transactionDao.updateNeedsClassification(payment.id, false)
