@@ -35,7 +35,7 @@ About 4–5 months of one developer's time gets Kenya and one more market on a s
 |---|---|---|
 | Currency | No currency column; amounts are plain `Double`s. 37 hard-coded `GH₵`/`₵` strings. | `TransactionEntity`, `DisplayNumber`, `HomeScreen`, `BudgetScreen`, `RecapFormat`, and more |
 | Amounts | Only GHS, GH₵, GHC, ¢ and "cedis". Only comma thousands; Indian `1,00,000` reads as 1. | `GenericSmsParser` `CURRENCY`, `NUMBER` |
-| Dates | `dd/MM/yyyy` only; M-Pesa's `d/m/yy` isn't handled. | `GenericSmsParser`, `MoMoSmsParser` |
+| Dates | Reads `yyyy-MM-dd` (with or without time), `dd-MM-yyyy HH:mm:ss`, `dd-MMM-yyyy`, `dd-MMM-yy` and `dd/MM/yyyy`. Missing: M-Pesa's `d/m/yy`, US-style `MM/dd`, and dates embedded in transaction IDs. Dates are read in the device's time zone. | `GenericSmsParser`, `MoMoSmsParser` |
 | Language | Direction and role words are English; Swahili M-Pesa Tanzania text fails. Keyword matching strips every non-ASCII letter. | `GenericSmsParser`, `KeywordMatcher` (`NON_WORD`) |
 | Providers | Ghanaian sender IDs only; MTN, Airtel and bank names exist in several countries. Provider display name doubles as the account key. | `SmsProviders`, `TransactionEntity.source` |
 | Phone numbers | Only the 233 country code is normalised. | `PayeeNumber` |
@@ -129,6 +129,30 @@ Exact parsers are written only where the hit rate says they're needed, and for t
 | Public datasets (Hugging Face, Kaggle) | Avoid | They mix in scam messages and have unclear licences |
 
 Never commit a real person's message, name, number or balance, even "anonymised" by hand.
+
+### Ghana coverage and format details
+
+Coverage in Ghana isn't finished either:
+
+- **Banks and wallets never checked against real messages.** Research found no public sample alerts for most Ghanaian banks or several wallets and payment services, so the generic parser's handling of them is untested:
+  - banks: GCB, Absa, CalBank, Fidelity, Zenith, UBA, Access, GTBank, Stanbic, Standard Chartered, Prudential, CBG, ADB, FNB, Republic Bank;
+  - wallets and payment services: G-Money, Hubtel, Chipper, Kowri, Juni, Slydepay.
+
+  AT Money and direct Zeepay alerts are handled in code but have also never been seen in real messages. Collect redacted samples from users in Ghana, using the same redaction tool and fixtures as for new countries, and add a fixture for each.
+- **Spoofed sender IDs.** Fraudsters use near-copies of real sender IDs (for example extra words or a country suffix). Today only senders that are personal phone numbers are rejected. Add a check that flags senders that resemble a known provider but don't match exactly, so fake alerts don't become transactions.
+- **Time zones.** Message dates are read in the phone's time zone. Region packs should record each provider's time zone, and transactions should keep the time zone they happened in, so travellers and cross-border accounts show correct days.
+- **Reversals.** A reversal message that cites the original transaction's code should be linked to it, so the pair cancels out instead of showing as a new credit.
+- **Format details for the region packs**, from public examples:
+  - the naira written as a bare "N" ("N5,737.16");
+  - Tanzanian shillings with no decimals;
+  - advert text glued onto a number ("…106.00.PIN");
+  - two balances in one message (current and available; a savings wallet and the main wallet);
+  - malformed numbers, such as three decimal places;
+  - M-Pesa's `d/m/yy` dates, US-style `MM/dd`, and dates inside transaction IDs.
+
+  Each region pack's fixtures should include these.
+- **Free promotional filter in India.** Since May 2025, sender IDs end in -P (promotional), -S (service), -T (transactional) or -G (government). The India pack should skip -P senders outright.
+- **Amounts in emails** use the same before-or-after currency patterns as SMS. The Share to Trackitt path reuses the same amount rules.
 
 ### Contributor workflow
 
@@ -389,6 +413,17 @@ The shared parser is the 2–4 week part; the rest is most of the time.
 
 **Mac app.** A macOS version is a separate, later question. Once a shared core exists, Compose Multiplatform desktop or a Mac Catalyst build of the iOS app are the likely routes. A Mac can't read phone SMS, so it would rely on statement import, or on moving data from the phone without any server (a backup file).
 
+**Distribution.** Outside the EU, an iPhone app can't be sideloaded like an Android APK. Options:
+- **TestFlight** for up to 10,000 testers, with builds lasting 90 days;
+- an **unlisted App Store app**, reachable only by link;
+- a normal **App Store** listing.
+
+Start with TestFlight for friends and family. In the EU, alternative app marketplaces are possible, but that's not a priority.
+
+**AI on iPhone.** Apple's on-device model (iOS 26 and later, on supported phones) replaces Gemini Nano for category guesses. It's reached through the same kind of prompt layer, region-aware.
+
+**Paste and share.** Besides the Shortcuts automation, people can long-press an SMS, copy it and paste it into Trackitt, or share it from Messages. This is the same Share to Trackitt path as on Android, and works for one-off messages and older ones.
+
 **Recommendation:** extract `:parser-core` now, since it helps Android anyway and is the shared base iOS would need. Start the iOS app once international Android use shows it's worth 3–4 months. If David wants an earlier signal, build a small proof of concept first (1–2 weeks): Shortcuts passes a message to an App Intent, the shared parser reads it, and the result shows in a single list screen.
 
 ## Protecting the name
@@ -428,6 +463,13 @@ Both editions read SMS, categorise, budget and back up exactly the same way. Rel
 4. **No analytics, ads, crash reporting or tracking SDKs.** Never.
 5. **The core works with the network off.** Rates and models are nice to have. If a connection fails, nothing important breaks.
 
+### Third-party libraries
+
+The network module's allowlist covers Trackitt's own requests, but a library can open its own connections. On 4 November, Google's on-device AI library was found trying to send usage logs; removing the internet permission blocked it. Once the main edition has internet:
+- **Disable that library's logging explicitly**, by turning off or removing its telemetry components in the manifest.
+- **Add a release check:** run the app on an emulator with a traffic recorder and fail if any host outside the allowlist is contacted.
+- **Review every new dependency** for network use before it's added.
+
 ### The network log
 
 - **Settings > Network log** lists every request the app made: time, host, purpose ("exchange rates", "model download", "Pro check"), size, and whether it succeeded.
@@ -451,12 +493,23 @@ Effort: about 1–1.5 weeks for the second edition, the network module, the buil
 - **The privacy promise travels with the app.** See "Privacy promise, network use and the offline edition".
 - **Free and open source.** The core stays free: reading SMS, categories, budgets, insights, backups. Donations or sponsorship (GitHub Sponsors, Open Collective) can come any time. A Pro tier is possible in the main app; see the privacy section for the rules it must follow.
 
+## Transfers and categories
+
+Gaps in how own transfers and remembered categories work today:
+
+1. **Own transfers where the amounts differ.** A move between the user's own accounts where the fee comes out of the amount sent (sent 100, received 99) is never paired, because the matcher needs equal amounts. Allow a difference that matches a known fee, or a small percentage, when the other conditions agree. (The cross-currency case is under "Multiple currencies".)
+2. **One-sided moves.** When only one side sends an SMS (for example a payout service paying into a wallet), the user has to mark it as a transfer by hand. Suggest it instead, for example "Was this your own money?", for repeated credits from the same payout service, with one tap to accept.
+3. **Person or business.** Remembered categories depend on guessing whether a payee is a person (whom you pay for different things) or a business (usually the same thing), and the guess can be wrong. Let the user set it on the payee.
+4. **How many payments before a category is remembered for a person.** It's fixed at the last 5 payments all agreeing. David suggested it could go up to 8. Make it a setting (5 by default), or tune it with real usage.
+5. **Rules the user writes.** For example "if the message or payee contains X, set category Y" or "rename Z". Basic rules stay free. The Pro section's "unlimited custom rules" is only about the limit.
+6. **Lent and borrowed** (see Product features) builds on the same transfer marking.
+
 ## Product features for Ghana now
 
 These came from studying other money apps' onboarding, home, planning and settings screens. None exist in Trackitt yet. Most matter in Ghana today, before any new country.
 
 1. **Budget month starts on payday.** The user picks the day their budget month starts (for example the 25th), because many salaries land before month-end and a calendar month splits one pay period in two. Home, budgets and insights use that cycle, and Home shows "28 days left".
-2. **Hide amounts.** An eye button on Home turns totals and balances into "••••", for using the app in public (trotro, church, the office). It's remembered until switched back.
+2. **Hide amounts.** An eye button on Home turns totals and balances into "••••", for using the app in public (trotro, church, the office). It's remembered until switched back. Notifications need the same care: if the phone shows full notification content on the lock screen, Trackitt's budget and new-payment notifications show amounts there. Add a setting to leave amounts out of notifications.
 3. **Money lent and borrowed.** Mark a payment as a loan to or from someone, see who owes what, and mark it repaid. Lending to family and friends is common, and today it's just a transfer.
 4. **Recurring payments.** Rent, school fees, data bundles and subscriptions are detected or set up by hand. Due dates are shown, and cash ones can be added automatically.
 5. **Groups for events.** Tag payments from different categories to a wedding, funeral, trip or project, and see the event's total.
@@ -491,6 +544,12 @@ A Pro tier is allowed in the main edition, as long as the core stays free: readi
   - downloadable AI models.
 - **Honest framing works.** One app says "Built by a solo dev — Pro funds what's next", which reads as trustworthy rather than pushy.
 - Decision 7 below covers what goes in Pro and when.
+
+## Backups
+
+- **Check the Drive backup end to end.** Backups to Google Drive go through Android's file picker, and so does the weekly automatic backup. David once got an error saving to Drive, and the fix was never confirmed on a real phone. Test saving, the weekly run and restoring, on a test phone or emulator with Drive signed in, never David's phone.
+- **Keep a history.** The backup is one file, overwritten each time. Keep the last few dated copies (for example the last 4 weekly ones), or offer "keep a dated copy" for manual saves, so a bad backup can't replace the only good one.
+- **Backups carry currencies and accounts** after the currency migration (see "Multiple currencies").
 
 ## Website
 
@@ -536,6 +595,7 @@ The website is the link people share and the page search engines find. Its job i
     - a monthly Search Console check: what people searched, which pages they found, any errors;
     - start with the phrases "MoMo expense tracker", "track mobile money spending" and "budget app Ghana", and adjust to what Search Console shows.
 11. **Review another budgeting app's onboarding and demo-account flow** once David has screenshots, and fold what works into the example-data mode.
+12. **Decide the voice.** Should the site use local Ghanaian flavour (MoMo, trotro, "where the month went") or stay neutral? Draft a few sample lines in each style to compare.
 
 ## Fixes and housekeeping
 
@@ -543,6 +603,14 @@ The website is the link people share and the page search engines find. Its job i
 - **A lint warning on the SMS permission.** `lintRelease` reports `PermissionImpliesUnsupportedChromeOsHardware` for `RECEIVE_SMS`. Add `<uses-feature android:name="android.hardware.telephony" android:required="false" />`, and consider running lint in CI.
 - **Releasing guide out of date.** `docs/RELEASING.md` says `TRACKITT_DEV_KEYSTORE_BASE64` lets CI debug builds share the dev key, but `ci.yml` only runs tests and never uses it. Either use it in CI or drop the line.
 - **Moving a phone from a debug to a release build** means saving a backup, uninstalling, installing and restoring, because the signing keys differ. Show this in the in-app update note and the install guide for anyone coming from an old debug preview.
+- **Fingerprint prompt in landscape.** On a short landscape screen, the system fingerprint panel pops up over the lock screen automatically. Decide whether it should wait for a tap in landscape.
+- **CI does too little.** It runs only the unit tests. Add:
+  - a release build (debug-signed in CI);
+  - lint;
+  - the database migration tests on an emulator in CI. These have only ever been run on a personal phone, which must not be used for them.
+- **One pull request was merged without CI running**, even though CI is set to run on every pull request. Find out why (a workflow or branch setting), so checks are required before merging.
+- **Stale branches.** Delete the merged feature and release branches (`sideload-sms-access`, `subscriptions-category`, `release-0.2.0`), locally and on GitHub.
+- **Merge this roadmap by squash**, and delete its branch.
 
 ## Phases
 
@@ -596,6 +664,8 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 **Privacy and editions**
 - [ ] Offline edition build with no internet permission, and the release workflow checking both APKs (Privacy promise)
 - [ ] Single network module with a host allowlist, and a build check that fails on any other network use (Privacy promise)
+- [ ] Disable the AI library's telemetry, and add a release traffic check against the allowlist (Privacy promise)
+- [ ] F-Droid listing for the offline edition (Privacy promise)
 - [ ] Network log screen and the privacy-screen summary (Privacy promise)
 - [ ] Public table of hosts the main edition contacts, in the README and on the website (Privacy promise)
 
@@ -605,6 +675,7 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Read dollar, pound and euro account SMS in Ghana; accounts per currency; two-amount card payments (Multiple currencies)
 - [ ] Rates table, Rates screen, rate import from a file, and rates from SMS and transfers (Multiple currencies)
 - [ ] Fetch rates from Frankfurter v2, with central-bank sources, in the main edition (Multiple currencies)
+- [ ] Currency-scaled tolerance for receipt matching, replacing the fixed 1.0 (Multiple currencies)
 - [ ] Home currency, per-currency totals, optional conversion, and budgets and recap across currencies (Multiple currencies)
 - [ ] Own transfers across currencies (Multiple currencies)
 
@@ -621,6 +692,13 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Tanzania, with Swahili twin messages (Which markets)
 - [ ] Rule-file format, once the regions show a common shape (Parsers)
 - [ ] "Request your bank" button and issue template (Product features)
+- [ ] Collect redacted samples and add fixtures for untested Ghanaian banks and wallets (Ghana coverage)
+- [ ] Guard against spoofed sender IDs that resemble real providers (Ghana coverage)
+- [ ] Time zones per provider and per transaction (Ghana coverage)
+- [ ] Link reversal messages to their original transaction (Ghana coverage)
+- [ ] Format details in region-pack fixtures: bare "N" naira, TZS without decimals, glued advert text, two balances, malformed numbers, more date styles (Ghana coverage)
+- [ ] India pack: skip promotional (-P) senders (Ghana coverage)
+- [ ] Regional category labels: relabel or hide categories per region (Parsers)
 
 **Capture without SMS**
 - [ ] Product flavours: full and no-SMS (Google Play)
@@ -632,9 +710,17 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] SMS Permissions Declaration with a demo video, and the Data safety form (Google Play)
 - [ ] Reserve the Play listing (Protecting the name)
 
+**Transfers and categories**
+- [ ] Own transfers where the fee comes out of the amount (Transfers and categories)
+- [ ] Suggest "own money" for repeated one-sided credits (Transfers and categories)
+- [ ] Let the user mark a payee as a person or a business (Transfers and categories)
+- [ ] Make the remembered-category threshold a setting (Transfers and categories)
+- [ ] User-written rules: set a category or rename by text (Transfers and categories)
+
 **Product (Ghana now)**
 - [ ] Budget month starting on payday (Product features)
 - [ ] Hide amounts (Product features)
+- [ ] Leave amounts out of notifications, as a setting (Product features)
 - [ ] Money lent and borrowed (Product features)
 - [ ] Recurring payments (Product features)
 - [ ] Groups for events (Product features)
@@ -647,10 +733,15 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Savings goals (Product features)
 - [ ] Decide on the mascot, then use it across the app and the website (Product features, Website)
 
+**Backups**
+- [ ] Verify Drive backup, the weekly automatic backup and restore end to end on a test device (Backups)
+- [ ] Keep a history of dated backup copies (Backups)
+
 **On-device AI and Pro**
 - [ ] Downloadable local models, with size and Wi-Fi warning, and file import in the offline edition (On-device AI)
 - [ ] Chat to add and ask, confirming before saving (On-device AI)
 - [ ] Decide what's in Pro, then licence-key purchase and check (Pro)
+- [ ] Donations or sponsorship: GitHub Sponsors, Open Collective (The basics)
 
 **Translations**
 - [ ] Move UI text into string resources (The basics)
@@ -658,6 +749,9 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 
 **iOS**
 - [ ] iOS proof of concept: Shortcuts to an App Intent to the shared parser (iOS)
+- [ ] iOS distribution: TestFlight first, then an unlisted or public App Store listing (iOS)
+- [ ] Apple's on-device model for category guesses on iPhone (iOS)
+- [ ] Paste and share capture on iPhone (iOS)
 - [ ] Full iOS app, once Android traction abroad justifies it (iOS)
 - [ ] Mac app, later (iOS)
 
@@ -668,16 +762,23 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] SEO foundations: titles, structured data, sitemap, share image (Website)
 - [ ] Weekly article and monthly Search Console routine (Website)
 - [ ] Review another app's onboarding and demo-account flow (Website)
+- [ ] Decide the website's voice, with sample lines in each style (Website)
 
 **Name and trust**
 - [ ] File a Ghana trademark for "Trackitt" (Protecting the name)
 - [ ] Reserve the App Store name when iOS starts (Protecting the name)
+- [ ] Register for Android developer verification before it applies to sideloaded apps in 2027 (Risks)
 
 **Fixes and housekeeping**
 - [ ] Half-linked own transfer between a wallet and a bank (Fixes)
 - [ ] Telephony `uses-feature` for the lint warning; lint in CI (Fixes)
 - [ ] Releasing guide: the dev-key line versus CI (Fixes)
 - [ ] Debug-to-release move: note in the app and install guide (Fixes)
+- [ ] Fingerprint prompt in landscape: wait for a tap? (Fixes)
+- [ ] CI: release build, lint, and migration tests on an emulator (Fixes)
+- [ ] Find out why a pull request merged without CI, and require checks (Fixes)
+- [ ] Delete stale branches (Fixes)
+- [ ] Squash-merge this roadmap and delete its branch (Fixes)
 
 ## Sources
 
