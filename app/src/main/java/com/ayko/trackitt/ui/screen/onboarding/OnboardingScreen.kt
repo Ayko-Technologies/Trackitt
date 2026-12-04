@@ -69,6 +69,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.ayko.trackitt.service.sms.SmsAccess
+import com.ayko.trackitt.service.sms.SmsAccessHelp
+import com.ayko.trackitt.ui.component.SmsAccessHelpDialog
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -411,9 +415,26 @@ private fun HowItWorksStep(onBack: () -> Unit, onContinue: () -> Unit) {
 
 @Composable
 private fun SmsAccessStep(onBack: () -> Unit, onGranted: () -> Unit, onSkip: () -> Unit) {
+    val context = LocalContext.current
+    var help by remember { mutableStateOf<SmsAccessHelp?>(null) }
+    var helped by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { onGranted() }
+    ) {
+        // Android may refuse without asking (an APK installed from a file on Android 15+); explain
+        // how to allow it instead of moving on as if it had worked.
+        help = SmsAccess.helpAfterDenial(context)
+        if (help == null) onGranted() else helped = true
+    }
+    // Back from App info with access allowed: carry on.
+    LifecycleResumeEffect(helped) {
+        if (helped && SmsAccess.isGranted(context)) {
+            help = null
+            onGranted()
+        }
+        onPauseOrDispose { }
+    }
+    help?.let { SmsAccessHelpDialog(it, onDismiss = { help = null }) }
 
     Column(
         modifier = Modifier
@@ -501,7 +522,7 @@ private fun SmsAccessStep(onBack: () -> Unit, onGranted: () -> Unit, onSkip: () 
         Spacer(Modifier.weight(1f))
         Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp, top = 12.dp)) {
             PrimaryCta("Allow SMS access", icon = Icons.Filled.Check) {
-                permissionLauncher.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS))
+                permissionLauncher.launch(SmsAccess.PERMISSIONS)
             }
             Spacer(Modifier.height(6.dp))
             GhostCta("Not now, manual only", onClick = onSkip)
@@ -994,8 +1015,10 @@ private fun ReadyStep(onOpen: () -> Unit) {
             DisplayText("You're", size = 52)
             DisplayText("tracking.", size = 52)
             Spacer(Modifier.height(16.dp))
+            val smsOn = SmsAccess.isGranted(LocalContext.current)
             Text(
-                "From now on, every new bank and wallet SMS lands in trackitt automatically.",
+                if (smsOn) "From now on, every new bank and wallet SMS lands in trackitt automatically."
+                else "SMS access is off, so add payments by hand for now. Tap Grant on the home screen to turn it on.",
                 fontSize = 15.sp, color = Color(0xFF1F4D1B), lineHeight = 21.sp, fontFamily = TrackittBodyFamily,
             )
 
