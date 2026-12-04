@@ -1,7 +1,5 @@
 package com.ayko.trackitt.ui.screen.home
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -54,7 +52,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.ayko.trackitt.service.sms.SmsAccess
+import com.ayko.trackitt.service.sms.SmsAccessHelp
+import com.ayko.trackitt.ui.component.SmsAccessHelpDialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -144,28 +145,29 @@ fun HomeScreen(
 
     LaunchedEffect(Unit) {
         viewModel.refresh()
-        val receiveGranted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.RECEIVE_SMS
-        ) == PackageManager.PERMISSION_GRANTED
-        val readGranted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.READ_SMS
-        ) == PackageManager.PERMISSION_GRANTED
-        val bothGranted = receiveGranted && readGranted
-        viewModel.smsPermissionGranted.value = bothGranted
+    }
 
-        if (bothGranted) {
+    // Checked on every return to the app too, so access turned on in App info is picked up.
+    LifecycleResumeEffect(Unit) {
+        val granted = SmsAccess.isGranted(context)
+        viewModel.smsPermissionGranted.value = granted
+        if (granted) {
             val prefs = context.getSharedPreferences("trackitt", 0)
             if (!prefs.getBoolean("backfill_completed", false)) {
                 viewModel.onSmsPermissionResult(true, context)
             }
         }
+        onPauseOrDispose { }
     }
 
+    var smsHelp by remember { mutableStateOf<SmsAccessHelp?>(null) }
+    smsHelp?.let { SmsAccessHelpDialog(it, onDismiss = { smsHelp = null }) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         val allGranted = results.values.all { it }
         viewModel.onSmsPermissionResult(allGranted, context)
+        if (!allGranted) smsHelp = SmsAccess.helpAfterDenial(context)
     }
 
     val periodLabel = if (selectedPeriod == Period.DAY) dayLabel.uppercase() else monthName.uppercase()
@@ -343,10 +345,7 @@ fun HomeScreen(
                     Spacer(Modifier.width(8.dp))
                     Button(
                         onClick = {
-                            permissionLauncher.launch(arrayOf(
-                                Manifest.permission.RECEIVE_SMS,
-                                Manifest.permission.READ_SMS,
-                            ))
+                            permissionLauncher.launch(SmsAccess.PERMISSIONS)
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
