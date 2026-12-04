@@ -168,11 +168,18 @@ Today a payment has no currency (`amount: Double`), an "account" is just the pro
 ### Data model
 
 - **Payments and receipts get a `currency` column:** an ISO 4217 code (`GHS`, `USD`, `KES`). The migration defaults existing rows to `GHS`.
-- **Store amounts as whole minor units** (`Long` pesewas or cents) instead of `Double`, using each currency's ISO decimal places (2 for GHS, USD and KES; 0 for UGX). This avoids rounding drift in totals. It touches every amount, so it belongs in the same migration as the currency column rather than a second one later.
+- **Store amounts as whole minor units** (`Long` pesewas or cents) instead of `Double`. Take each currency's decimal places from an ISO 4217/CLDR table rather than assuming 2:
+  - GHS, KES, NGN, TZS, BDT and USD have 2;
+  - UGX has 0;
+  - TZS is whole shillings in cash and mobile money (CLDR `cashDigits=0`).
+
+  Integer minor units make sums exact. It touches every amount, so it belongs in the same migration as the currency column rather than a second one later.
+- **A Money value type**, an immutable amount plus currency. Arithmetic across currencies is refused rather than silently allowed, and splitting an amount never loses a pesewa (100 into three is 34, 33 and 33).
 - **Foreign card payments keep both amounts.** The amount and currency are what left the account. `originalAmount` and `originalCurrency` hold the foreign price shown in the SMS. The fee stays in the account's currency.
 - **A real `accounts` table:** id, region-qualified provider key, display name, currency, and the last digits of the account number when the SMS gives them. A cedi account and a dollar account at the same bank become two accounts, which today's `source` string can't express. Balances, own-transfer matching and the balance strip work per account.
 - **A home currency setting.** It defaults from the region (GHS in Ghana) and is the currency for totals, budgets and the recap.
-- **An `exchange_rates` table:** date, from, to, rate, and where it came from (entered, from a card payment, from a transfer).
+- **An `exchange_rates` table:** date, from, to, rate (stored as an exact decimal, not a `Double`), and source: `sms`, `transfer`, `manual`, `import` or `fetched`. When several rates exist for a day, the preferred order is: the bank's own figure from an SMS, then the user's entry, then imported, then fetched.
+- **Every converted value keeps its rate.** Store the converted amount together with the rate, the rate's date and its source, so reports are reproducible and a corrected rate can be re-applied.
 - **Budgets get a currency**, defaulting to the home currency.
 
 ### Reading currencies from SMS
@@ -194,25 +201,53 @@ Today a payment has no currency (`amount: Double`), an "account" is just the pro
 
 ### Exchange rates
 
-Rates come from three places, in this order of trust:
+Rates come from these places, in this order of trust:
 
-1. **Entered by the user.** "1 USD = 15.20 GHS this month", from a Rates screen in Settings.
-2. **From card payments** that show both currencies.
-3. **From the user's own transfers** between a dollar and a cedi account. The two amounts give the rate the bank actually used.
+1. **The bank's own figure.** Card payments that show both currencies, and transfers between the user's dollar and cedi accounts, give the rate the bank actually used.
+2. **Entered by the user**, for example "1 USD = 15.20 GHS", from a Rates screen in Settings.
+3. **Imported from a file.** This works in both editions:
+   - Trackitt opens a ready-made rates link in the browser, which needs no internet permission in Trackitt itself;
+   - the user saves the file;
+   - they open or share it into Trackitt.
 
-A rate applies to its month. Converted figures always show "≈" and which rate was used.
+   It accepts the CSV (`date,base,quote,rate`) and JSON formats of the public sources below.
+4. **Fetched** (main edition only). One small dated request per currency pair, for example "USD to GHS on 2026-12-03". It's sent through the network module and appears in the network log.
+
+**Public rate sources checked** (December 2026):
+
+| Source | Covers GHS, KES, UGX, NGN, TZS, BDT? | Terms | History | Use |
+|---|---|---|---|---|
+| Frankfurter v2 (`api.frankfurter.dev/v2`) | Yes, all six | MIT code, no key, no quotas | Full (GHS from 2007) | **Primary.** Can return a single central bank's figures (`providers=BOG` for the Bank of Ghana; also the central banks of Kenya, Nigeria, Tanzania and Bangladesh). Returns CSV with `Accept: text/csv`. Its blended default is its own calculation, not an official fixing, so prefer the central-bank series. |
+| Free daily currency API on jsDelivr (`fawazahmed0/exchange-api`) | Yes, all six | CC0, no key, no limits | Only from March 2024 | **Fallback**, and safe to bundle a dated snapshot in a release. Upstream source undisclosed. |
+| open.er-api.com | Yes | Attribution required; **redistribution not allowed**; rate limited | Not stated | Avoid. |
+| exchangerate.host | — | Now needs a key; 100 requests a month free | — | Avoid. |
+| Bank of Ghana and Central Bank of Kenya websites | Their own currency | Bank of Ghana: all rights reserved; Central Bank of Kenya: export button | Yes | Reach them through Frankfurter's provider option instead. |
+
+**Rules for using rates:**
+- **Spending and income reports** use the rate for each payment's date. **Balances "as of today"** use the latest rate. Each screen says which.
+- **A missing rate shows as "rate missing"**, never as a silent 1:1. Some apps we researched fall back to 1, which quietly corrupts totals.
+- **Rate maths** uses exact decimals at high precision, rounds once to the target currency's minor unit with banker's rounding (half-even), and never changes the original SMS amount.
+- Converted figures always show "≈" and which rate was used.
+
+**Privacy of a rate request.** It contains only currency codes and a date, but the rate provider still sees the phone's IP address. The network section lists the host. The offline edition never makes the request.
 
 ### Own transfers across currencies
 
 Moving money from a cedi account to a dollar account is an own transfer, but the amounts differ.
 
 - **Pairing rule.** The matcher pairs a debit and a credit in different currencies when they're within the time window, name each other or share a reference, and the implied rate is close to a known rate.
-- **Learning the rate.** The pair's rate is saved for that month.
+- **Both legs keep their own amounts.** A transfer is two linked records, each in its own account's currency. The rate is implied by the two amounts and is never forced to match a published rate.
+- **Learning the rate.** The pair's rate is saved with source `transfer` for that date.
 
 ### Formatting
 
 - **One `MoneyFormatter(currency, locale)`** replaces the 37 hard-coded `GH₵`/`₵` strings and the `Locale.US` formatting. It handles the symbol, decimal places, grouping (including Indian lakh grouping) and chart short forms (k, M).
-- **Ambiguous symbols:** the code is shown when the symbol could mislead, for example "US$" in Ghana rather than a bare "$".
+- **Use Android's ICU formatter** (`android.icu.text.NumberFormat`, or `android.icu.number.NumberFormatter` on Android 11+) with the region's locale. It gets symbols and decimal places from CLDR:
+  - `en-GH` writes the cedi as **GH₵** and the dollar as **US$**;
+  - `en-KE` gives Ksh, `en-UG` gives USh, `en-NG` gives ₦.
+
+  A bare "₵" is the app's own short form for charts only. It isn't a standard symbol, and it can be confused with the old cedi and with ¢.
+- **Ambiguous symbols:** show the code or the locale-qualified symbol whenever more than one currency is on screen. Never decide a currency from "$" or "Rs" alone in an SMS; use the sender, the account and the region.
 
 ### Backups and migration
 
@@ -225,13 +260,30 @@ Moving money from a cedi account to a dollar account is an own transfer, but the
 
   Test it on a copy of a real database on an emulator before any phone gets it, and save a backup first.
 
+### What we learned from other money apps
+
+We read the code and documentation of eight open-source money apps, chosen for their multi-currency handling.
+
+**Worth copying:**
+- **Both legs of a cross-currency transfer**, each in its own currency.
+- **A dated rates table with a source column**, so a bank's figure, a user's entry and a fetched rate can sit side by side.
+- **A per-payment record of the rate used**, or the converted amount.
+- **The user's or bank's figure overrides the calculated one.**
+- **Integer minor units**, as several of the more careful apps use.
+
+**To avoid:**
+- **Storing money as floating-point numbers.** The most popular open-source mobile tracker does this.
+- **Keeping only today's rate.** Last year's totals then change every day.
+- **Silently using a rate of 1 when one is missing.**
+- **Relying on a rate source that doesn't cover the currencies you need.** The European Central Bank's list, which many apps use, has no cedi, shilling or naira.
+
 ### Effort
 
 | Step | Effort | What users see |
 |---|---|---|
 | Schema, minor units, accounts table, MoneyFormatter | 1–1.5 wks | Nothing changes; everything is still cedis |
 | Read foreign-currency SMS, accounts per currency, two-amount card payments | about 1 wk | Dollar accounts and foreign card payments appear in Ghana |
-| Home currency, per-currency totals, Rates screen, conversion, budgets, recap | 1.5–2 wks | Foreign spending is visible and optionally counted |
+| Home currency, per-currency totals, Rates screen, rate import and fetching, conversion, budgets, recap | 2–2.5 wks | Foreign spending is visible and optionally counted |
 
 The first step folds into phase 1. The second is worth doing early, even before any new country, because it fixes dropped dollar-account alerts in Ghana.
 
@@ -447,6 +499,16 @@ Effort: about 1–1.5 weeks for the second edition, the network module, the buil
 - GCash moves messages to app inbox: https://www.gmanetwork.com/news/money/companies/846641/gcash-moves-transaction-messages-to-app-inbox-removes-links-in-sms-emails/story
 - Nigeria SMS alert fees: https://nairametrics.com/2025/05/01/fidelity-bank-union-bank-increase-sms-alert-fees-by-50-amid-telecom-tariff-hike
 - Nigerians disabling SMS alerts: https://dailytrust.com/more-nigerians-disable-sms-alert-over-charges/
+- Frankfurter v2 API and providers: https://frankfurter.dev/llms.txt, https://api.frankfurter.dev/v2/providers, https://frankfurter.dev/methodology/
+- Free daily currency API: https://github.com/fawazahmed0/exchange-api
+- ExchangeRate-API open access terms: https://www.exchangerate-api.com/docs/free
+- exchangerate.host pricing: https://exchangerate.host/pricing
+- Bank of Ghana historical interbank rates: https://www.bog.gov.gh/treasury-and-the-markets/historical-interbank-fx-rates/
+- Central Bank of Kenya forex rates: https://www.centralbank.go.ke/rates/forex-exchange-rates/
+- Fowler, Money pattern: https://martinfowler.com/eaaCatalog/money.html
+- CLDR currency data (decimal places, cash digits): https://github.com/unicode-org/cldr-json
+- Android ICU NumberFormatter: https://developer.android.com/reference/android/icu/number/NumberFormatter
+- Android Currency: https://developer.android.com/reference/java/util/Currency
 - CBN framework, free email alerts (secondary report): https://www.legit.ng/business-economy/economy/1708374-cbn-scraps-card-maintenance-fees-email-alerts-free-4-banking-charges-effect/
 - India DLT sender suffixes: https://msg91.com/help/dlt-registration-in-india/suffix-in-sms-sender-id
 - HDFC UPI SMS change: https://www.business-standard.com/finance/personal-finance/hdfc-bank-to-stop-sms-alerts-for-upi-payments-up-to-rs-100-check-details-124052901252_1.html
