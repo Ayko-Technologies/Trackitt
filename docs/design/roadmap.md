@@ -1,6 +1,10 @@
-# Taking Trackitt beyond Ghana
+# Trackitt roadmap
 
-Status: proposal for discussion, December 2026. Nothing here is built yet, and none of it touches the v0.2.x line or the 23 December Ghana launch.
+Status: proposal for discussion, December 2026. Nothing here is built yet, and none of it touches the v0.2.x line or the 23 December Ghana launch. Once agreed, each item in the issue list at the end becomes a GitHub issue, and they're worked through one by one.
+
+The doc covers two things:
+- **Taking Trackitt beyond Ghana:** new countries, contributed parsers, currencies, Play, iOS and the privacy model.
+- **What comes next in Ghana:** product features, on-device AI, Pro, the website, and fixes.
 
 ## Summary
 
@@ -447,6 +451,99 @@ Effort: about 1–1.5 weeks for the second edition, the network module, the buil
 - **The privacy promise travels with the app.** See "Privacy promise, network use and the offline edition".
 - **Free and open source.** The core stays free: reading SMS, categories, budgets, insights, backups. Donations or sponsorship (GitHub Sponsors, Open Collective) can come any time. A Pro tier is possible in the main app; see the privacy section for the rules it must follow.
 
+## Product features for Ghana now
+
+These came from studying other money apps' onboarding, home, planning and settings screens. None exist in Trackitt yet. Most matter in Ghana today, before any new country.
+
+1. **Budget month starts on payday.** The user picks the day their budget month starts (for example the 25th), because many salaries land before month-end and a calendar month splits one pay period in two. Home, budgets and insights use that cycle, and Home shows "28 days left".
+2. **Hide amounts.** An eye button on Home turns totals and balances into "••••", for using the app in public (trotro, church, the office). It's remembered until switched back.
+3. **Money lent and borrowed.** Mark a payment as a loan to or from someone, see who owes what, and mark it repaid. Lending to family and friends is common, and today it's just a transfer.
+4. **Recurring payments.** Rent, school fees, data bundles and subscriptions are detected or set up by hand. Due dates are shown, and cash ones can be added automatically.
+5. **Groups for events.** Tag payments from different categories to a wedding, funeral, trip or project, and see the event's total.
+6. **Onboarding that says what's coming.** The first screen lists the steps ahead (your currency, SMS access, the first scan, notifications) and asks for the home currency, defaulting from the region. It ties in with "Multiple currencies" and "Try it with example data".
+7. **"Didn't find your bank? Request it."** When a scan finds nothing, or a sender keeps failing to parse, offer a button that opens a ready-made "add my bank or wallet" request. The request asks for a sample message run through the redaction tool first. It feeds the contributor workflow.
+8. **Budget empty state with smart defaults.** "Use smart defaults" (the on-device AI suggests budgets from past spending) or "Create custom".
+9. **A Help screen.** Links to the FAQ, a user guide and "Report a problem" (the GitHub issue templates). It also shows the version number and the privacy promise with the network-log summary.
+10. **CSV export.** Payments as a CSV file the user saves wherever they like, for spreadsheets or an accountant.
+11. **Monthly and yearly PDF reports**, saved or shared by the user.
+12. **Merge duplicate accounts**, for when the same wallet or bank shows up under two names.
+13. **Savings goals.** A target amount and date, with progress taken from a chosen account or category.
+14. **A mascot, used consistently.** Other apps use one character as the logo mark, the AI button and empty states (including a sad face when there's no budget). Trackitt's version is the "cookie with moods" proposal on the website design board. It needs a decision first.
+
+## On-device AI
+
+Trackitt already uses Gemini Nano where the phone has it. Next:
+
+- **Downloadable local models** (main edition) for phones without Gemini Nano. Comparable apps download models of about 1.5–1.6 GB, so show the size, say "use Wi-Fi", and allow pausing and deleting. In the offline edition a model can be imported as a file. Each download appears in the network log.
+- **Chat to add and ask.** Typing "trotro 7" or "chop bar 45 at Auntie Ama's" proposes a payment, and nothing is saved until the user taps to confirm. Questions like "How much on food this month?" are answered from on-device data. Suggested prompts: "Spending this month", "Top categories", "Compare with last month".
+- **Not planned: letting outside AI apps read Trackitt's data.** One comparable app offers this as a paid feature. It cuts against "your money never leaves your phone".
+
+## Pro
+
+A Pro tier is allowed in the main edition, as long as the core stays free: reading SMS, categories, budgets, insights, backups and the privacy features.
+
+- **How to sell it: a licence key**, bought on the website and entered in the app, rather than Google Play billing. It works the same in the Play, GitHub and F-Droid builds. A licence file could even work in the offline edition. Checking a key online goes through the network module and shows in the log.
+- **Candidate Pro features**, taken from what comparable apps charge for:
+  - unlimited custom rules and statement imports;
+  - CSV export and PDF reports;
+  - merging duplicate accounts;
+  - goals;
+  - downloadable AI models.
+- **Honest framing works.** One app says "Built by a solo dev — Pro funds what's next", which reads as trustworthy rather than pushy.
+- Decision 7 below covers what goes in Pro and when.
+
+## Website
+
+The website is the link people share and the page search engines find. Its job is trust first, then the download.
+
+**Done:** a website design system in Paper (the trackitt file, "Website — Design System" page). It covers colour, type, shapes, components, voice, page rules and the share card, all built from the app's own palette, fonts and shapes.
+
+**To do:**
+1. **Page designs in Paper**, then the build. David is supplying the design direction.
+2. **Decide the mascot** ("Give the cookie a face?").
+3. **Pages:**
+   - a homepage (what Trackitt does, app moments as cards, privacy, download);
+   - privacy and "Check your download" (checksum and certificate fingerprint);
+   - an install guide with screenshots, including the Android 15+ "Allow restricted settings" steps;
+   - the FAQ;
+   - release notes.
+4. **Screenshots** from the example-data mode only, never real data.
+5. **Platform-aware download.** The Android card by default; an honest "On an iPhone?" card for iOS visitors (about 30% of phones in Ghana). Download links go to the GitHub release only.
+6. **Editions.** Once the offline edition exists, each download card names its edition, and "No internet permission" appears only on the offline one.
+7. **Performance and privacy rules:**
+   - design at 360px first;
+   - under 250 KB for the first screen;
+   - self-hosted fonts;
+   - no third-party requests, trackers or cookie banners.
+8. **SEO foundations:**
+   - one H1 per page, titles under 60 characters, descriptions under 155;
+   - SoftwareApplication structured data (free, Android 8+);
+   - a sitemap and robots.txt;
+   - canonical URLs;
+   - a 1200×630 share image under 300 KB so WhatsApp shows it;
+   - `lang="en-GH"`.
+9. **Where it lives.** No domain, hosting or deployment without David's go-ahead. The options:
+
+   | Option | For | Against |
+   |---|---|---|
+   | A page on the Ayko Technologies site | Nothing new to buy; builds Ayko's name | Harder to share; Trackitt gets no address of its own; tied to that site's stack |
+   | A subdomain of Ayko's domain | Free; clearly from Ayko; own pages and sitemap | A longer link to share in WhatsApp |
+   | Its own domain (`.com`, `.app` or `.com.gh`) | Short and memorable; best for sharing and search | A yearly cost; must be renewed, or a scammer could take it |
+
+   Recommendation: its own short domain, served free from GitHub Pages in this repo, so the site's history is public like the code.
+10. **Ongoing SEO**, in small steps:
+    - one helpful article or FAQ a week on Ghanaian money topics (MoMo fees explained, budgeting on a salary that comes early, tracking susu and lending to family, reading your MoMo statement);
+    - a monthly Search Console check: what people searched, which pages they found, any errors;
+    - start with the phrases "MoMo expense tracker", "track mobile money spending" and "budget app Ghana", and adjust to what Search Console shows.
+11. **Review another budgeting app's onboarding and demo-account flow** once David has screenshots, and fold what works into the example-data mode.
+
+## Fixes and housekeeping
+
+- **An own transfer was only half linked.** In one case, a MoMo-to-bank transfer was marked as an own transfer on the bank side but not on the wallet side, so the amount counted as spending. Investigate `OwnTransferMatcher` with a made-up reproduction.
+- **A lint warning on the SMS permission.** `lintRelease` reports `PermissionImpliesUnsupportedChromeOsHardware` for `RECEIVE_SMS`. Add `<uses-feature android:name="android.hardware.telephony" android:required="false" />`, and consider running lint in CI.
+- **Releasing guide out of date.** `docs/RELEASING.md` says `TRACKITT_DEV_KEYSTORE_BASE64` lets CI debug builds share the dev key, but `ci.yml` only runs tests and never uses it. Either use it in CI or drop the line.
+- **Moving a phone from a debug to a release build** means saving a backup, uninstalling, installing and restoring, because the signing keys differ. Show this in the in-app update note and the install guide for anyone coming from an old debug preview.
+
 ## Phases
 
 | # | Phase | Effort | Notes |
@@ -488,6 +585,99 @@ Effort: about 1–1.5 weeks for the second edition, the network module, the buil
 5. Should the Ghana trademark filing for "Trackitt" start now?
 6. Currencies: switch to whole minor units in the same migration (recommended)? And should foreign spending be counted in the home total by default, or only when the user turns it on (recommended)?
 7. What would Pro include, and when? It should never be needed for the core: reading SMS, categories, budgets, backups.
+8. The mascot: give the cookie a face, or not?
+9. Where the website lives: an Ayko page, an Ayko subdomain, or its own domain?
+10. Which Ghana product features come first? Payday cycle, hide amounts and lent/borrowed look like the quickest wins.
+
+## Issue list
+
+Each line becomes one GitHub issue, labelled by group. The section named in brackets has the detail.
+
+**Privacy and editions**
+- [ ] Offline edition build with no internet permission, and the release workflow checking both APKs (Privacy promise)
+- [ ] Single network module with a host allowlist, and a build check that fails on any other network use (Privacy promise)
+- [ ] Network log screen and the privacy-screen summary (Privacy promise)
+- [ ] Public table of hosts the main edition contacts, in the README and on the website (Privacy promise)
+
+**Currencies**
+- [ ] Currency columns, whole minor units, accounts table and migration to database version 9 (Multiple currencies)
+- [ ] Money value type and MoneyFormatter on Android ICU, replacing the 37 hard-coded cedi strings (Multiple currencies)
+- [ ] Read dollar, pound and euro account SMS in Ghana; accounts per currency; two-amount card payments (Multiple currencies)
+- [ ] Rates table, Rates screen, rate import from a file, and rates from SMS and transfers (Multiple currencies)
+- [ ] Fetch rates from Frankfurter v2, with central-bank sources, in the main edition (Multiple currencies)
+- [ ] Home currency, per-currency totals, optional conversion, and budgets and recap across currencies (Multiple currencies)
+- [ ] Own transfers across currencies (Multiple currencies)
+
+**Parsers and countries**
+- [ ] Generic-parser experiment on public example messages per country (Parsers)
+- [ ] Pure-Kotlin parser module, parser interface and registry (Parsers)
+- [ ] Region packs, with Ghana as `gh`, and region-qualified provider IDs (Parsers)
+- [ ] Fixture-directory test runner (Parsers)
+- [ ] Redaction script and an "Add your country" guide in CONTRIBUTING (Parsers)
+- [ ] Unicode-aware keyword matching and per-region keyword files (Parsers)
+- [ ] Region-aware AI prompts (Parsers)
+- [ ] Kenya: M-Pesa parser, KES pack, masked names, deduplication on transaction code (Which markets)
+- [ ] Second market: Uganda or Zambia MoMo/Airtel, or Bangladesh bKash (Which markets)
+- [ ] Tanzania, with Swahili twin messages (Which markets)
+- [ ] Rule-file format, once the regions show a common shape (Parsers)
+- [ ] "Request your bank" button and issue template (Product features)
+
+**Capture without SMS**
+- [ ] Product flavours: full and no-SMS (Google Play)
+- [ ] Share to Trackitt for SMS and alert emails, with preview and deduplication (Email alerts)
+- [ ] Statement import, starting with the M-Pesa PDF; CSV and Excel too (Google Play)
+- [ ] Example-data mode at first launch (Try it with example data)
+
+**Google Play**
+- [ ] SMS Permissions Declaration with a demo video, and the Data safety form (Google Play)
+- [ ] Reserve the Play listing (Protecting the name)
+
+**Product (Ghana now)**
+- [ ] Budget month starting on payday (Product features)
+- [ ] Hide amounts (Product features)
+- [ ] Money lent and borrowed (Product features)
+- [ ] Recurring payments (Product features)
+- [ ] Groups for events (Product features)
+- [ ] Onboarding steps overview and home-currency choice (Product features)
+- [ ] Budget empty state with smart defaults (Product features)
+- [ ] Help screen (Product features)
+- [ ] CSV export (Product features)
+- [ ] Monthly and yearly PDF reports (Product features)
+- [ ] Merge duplicate accounts (Product features)
+- [ ] Savings goals (Product features)
+- [ ] Decide on the mascot, then use it across the app and the website (Product features, Website)
+
+**On-device AI and Pro**
+- [ ] Downloadable local models, with size and Wi-Fi warning, and file import in the offline edition (On-device AI)
+- [ ] Chat to add and ask, confirming before saving (On-device AI)
+- [ ] Decide what's in Pro, then licence-key purchase and check (Pro)
+
+**Translations**
+- [ ] Move UI text into string resources (The basics)
+- [ ] First translations, likely Swahili and French (The basics)
+
+**iOS**
+- [ ] iOS proof of concept: Shortcuts to an App Intent to the shared parser (iOS)
+- [ ] Full iOS app, once Android traction abroad justifies it (iOS)
+- [ ] Mac app, later (iOS)
+
+**Website**
+- [ ] Page designs in Paper (Website)
+- [ ] Decide the domain and hosting (Website)
+- [ ] Build the site: home, privacy and download check, install guide, FAQ, release notes (Website)
+- [ ] SEO foundations: titles, structured data, sitemap, share image (Website)
+- [ ] Weekly article and monthly Search Console routine (Website)
+- [ ] Review another app's onboarding and demo-account flow (Website)
+
+**Name and trust**
+- [ ] File a Ghana trademark for "Trackitt" (Protecting the name)
+- [ ] Reserve the App Store name when iOS starts (Protecting the name)
+
+**Fixes and housekeeping**
+- [ ] Half-linked own transfer between a wallet and a bank (Fixes)
+- [ ] Telephony `uses-feature` for the lint warning; lint in CI (Fixes)
+- [ ] Releasing guide: the dev-key line versus CI (Fixes)
+- [ ] Debug-to-release move: note in the app and install guide (Fixes)
 
 ## Sources
 
