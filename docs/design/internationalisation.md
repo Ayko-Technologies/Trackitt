@@ -110,6 +110,27 @@ Outcomes vary. PennyWise is on Play with SMS access. An offline app called Finva
    - Android 15+ "restricted settings" already block SMS access until the user allows it; v0.2.0 handles this with an in-app guide.
    - Google's developer verification for sideloaded apps starts rolling out in 2027 and needs watching.
 
+## Email alerts
+
+Some banks are moving alerts from SMS to email, most clearly in Nigeria: SMS alert fees went up and, under the 2026 CBN framework, email alerts are reportedly free. Email can be a source, but only in ways that keep the no-internet promise.
+
+| Approach | Works offline? | Verdict |
+|---|---|---|
+| Read the user's inbox (Gmail API, IMAP) | No. Needs internet, a Google sign-in, and Google's restricted-scope verification, which includes a paid third-party security assessment. | **No.** It breaks the core promise. |
+| **Share to Trackitt.** The user taps Share on an alert email in Gmail (or any mail app) and picks Trackitt. | Yes. The email text arrives through Android's share sheet. | **Yes.** It's the same feature as sharing SMS. |
+| **Open a statement attachment.** The user saves a PDF or CSV statement and opens it in Trackitt. | Yes | **Yes,** with the statement-import work below. |
+| Read notifications from mail and banking apps (`NotificationListenerService`) | Yes | **No for now.** Previews are usually cut off; it's another restricted permission for sideloaded installs on Android 15+; and Play needs a separate declaration. |
+
+How "Share to Trackitt" should work:
+
+- **Accept many shares at once.** Accept `ACTION_SEND` and `ACTION_SEND_MULTIPLE` with `text/plain` and `text/html`. Strip the HTML to text.
+- **Parse like an SMS.** Run each shared text through the same parsers, using the region pack, with the mail app or "email" as the source. The `GenericSmsParser` content-based approach already suits alert emails, which use the same "credited/debited … balance" wording.
+- **Show a preview first.** The user confirms or fixes what was found before anything is saved; there's no silent import from shared text.
+- **Avoid duplicates.** When the same payment arrives by SMS and by email, dedupe on transaction reference and amount.
+- **Use it in both flavours.** It's a main capture path for the Play version without SMS, and useful in the full app for banks that only email.
+
+Effort: about 1–2 weeks once the parser core (phase 2) exists, plus bank-specific fixtures from contributors.
+
 ## iOS
 
 **What works.**
@@ -156,8 +177,9 @@ A full iOS app (UI, storage, Shortcuts onboarding, statement import) is realisti
 | 5 | Categories everywhere | 1–2 wks | Unicode matching, per-region keyword files, regional labels, region-aware prompts |
 | 6 | Second market | 2–3 wks each | Uganda or Zambia (MoMo/Airtel), or Bangladesh; then Tanzania |
 | 7 | Rule-file format | 3–5 wks | Extracted from what the real regions share |
-| 8 | Statement import | 3–4 wks per format | M-Pesa PDF first; the main feature of the no-SMS flavour |
-| 9 | iOS | 10–16 wks | Only with clear Android traction abroad |
+| 8 | Share to Trackitt (SMS and email) | 1–2 wks | Share sheet in, preview, dedupe across SMS and email; needed by the no-SMS flavour |
+| 9 | Statement import | 3–4 wks per format | M-Pesa PDF first; the main feature of the no-SMS flavour |
+| 10 | iOS | 10–16 wks | Only with clear Android traction abroad |
 
 ## Risks and unknowns
 
@@ -186,6 +208,7 @@ A full iOS app (UI, storage, Shortcuts onboarding, statement import) is realisti
 - GCash moves messages to app inbox: https://www.gmanetwork.com/news/money/companies/846641/gcash-moves-transaction-messages-to-app-inbox-removes-links-in-sms-emails/story
 - Nigeria SMS alert fees: https://nairametrics.com/2025/05/01/fidelity-bank-union-bank-increase-sms-alert-fees-by-50-amid-telecom-tariff-hike
 - Nigerians disabling SMS alerts: https://dailytrust.com/more-nigerians-disable-sms-alert-over-charges/
+- CBN framework, free email alerts (secondary report): https://www.legit.ng/business-economy/economy/1708374-cbn-scraps-card-maintenance-fees-email-alerts-free-4-banking-charges-effect/
 - India DLT sender suffixes: https://msg91.com/help/dlt-registration-in-india/suffix-in-sms-sender-id
 - HDFC UPI SMS change: https://www.business-standard.com/finance/personal-finance/hdfc-bank-to-stop-sms-alerts-for-upi-payments-up-to-rs-100-check-details-124052901252_1.html
 - bKash security tips: https://www.bkash.com/en/page/security-tips
