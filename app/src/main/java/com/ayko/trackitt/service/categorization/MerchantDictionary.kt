@@ -26,10 +26,14 @@ val MERCHANT_DICTIONARY: Map<String, TransactionCategory> = keywords(
         "petrosol", "engen", "vivo energy", "stc", "vip jeoun", "africa world airlines",
     ),
     TransactionCategory.BILLS to listOf(
-        "ecg", "gwcl", "dstv", "gotv", "startimes", "airtel", "surfline", "etranzact", "mtnbundle", "mtn bundle",
-        "vodafone", "spotify", "netflix", "youtube", "google one", "showmax", "apple", "icloud", "disney",
-        "hulu", "hbo", "deezer", "audiomack", "boomplay", "tidal", "openai", "chatgpt", "canva", "adobe",
-        "microsoft", "dropbox", "starlink", "busy internet",
+        "ecg", "gwcl", "airtel", "surfline", "etranzact", "mtnbundle", "mtn bundle", "vodafone", "starlink",
+        "busy internet",
+    ),
+    TransactionCategory.SUBSCRIPTIONS to listOf(
+        "dstv", "gotv", "startimes", "multichoice", "spotify", "netflix", "youtube", "google one", "google play",
+        "showmax", "apple", "itunes", "icloud", "disney", "hulu", "hbo", "prime video", "deezer", "audiomack",
+        "boomplay", "tidal", "openai", "chatgpt", "claude ai", "anthropic", "canva", "adobe", "microsoft", "dropbox",
+        "linkedin",
     ),
     TransactionCategory.AIRTIME to listOf("mtn airtime"),
     TransactionCategory.TRANSFER to listOf(

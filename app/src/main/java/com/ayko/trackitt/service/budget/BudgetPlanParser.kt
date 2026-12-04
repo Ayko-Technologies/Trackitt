@@ -75,7 +75,11 @@ class BudgetPlanParser {
             normalized.containsAny("pocket money", "allowance", "upkeep", "kids") -> TransactionCategory.POCKET_MONEY
             normalized.containsAny("glasses", "glass", "hospital", "clinic", "pharmacy", "health") -> TransactionCategory.HEALTH
             normalized.containsAny("transport", "transportation", "uber", "bolt", "taxi", "trotro", "fuel") -> TransactionCategory.TRANSPORT
-            normalized.containsAny("electricity", "fiber", "fibre", "internet", "wifi", "claude", "chat gpt", "chatgpt", "light", "ecg") -> TransactionCategory.BILLS
+            normalized.containsAny(
+                "claude", "chat gpt", "chatgpt", "netflix", "spotify", "dstv", "gotv", "showmax", "youtube",
+                "icloud", "subscription", "subscriptions",
+            ) -> TransactionCategory.SUBSCRIPTIONS
+            normalized.containsAny("electricity", "fiber", "fibre", "internet", "wifi", "light", "ecg") -> TransactionCategory.BILLS
             normalized.containsAny("grocries", "groceries", "grocery", "market") -> TransactionCategory.GROCERIES
             normalized.containsAny("pure water", "snacks", "snack") -> TransactionCategory.SNACKS
             normalized.containsAny("ups", "laptop", "charger", "phone", "tablet", "screen", "tv", "electronics") -> TransactionCategory.ELECTRONICS

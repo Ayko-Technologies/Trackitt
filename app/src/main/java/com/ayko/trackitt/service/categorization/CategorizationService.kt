@@ -31,6 +31,10 @@ class DictionaryCategorizationService(
         return merchantPurposeKeywords.match(merchant) ?: TransactionCategory.OTHER
     }
 
+    /** What the keywords alone say a payment is, leaving out categories remembered for the merchant. */
+    fun keywordCategoryOf(merchant: String, reference: String?, note: String?): TransactionCategory? =
+        purposeOf(reference, note) ?: merchantKeywords.match(merchant) ?: merchantPurposeKeywords.match(merchant)
+
     /** The category named by the user's note or the payment's reference, if either names one. */
     fun purposeOf(reference: String?, note: String?): TransactionCategory? =
         note?.let { purpose(it) } ?: reference?.let { purpose(it) }

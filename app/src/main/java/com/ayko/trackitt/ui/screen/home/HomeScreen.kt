@@ -1,7 +1,5 @@
 package com.ayko.trackitt.ui.screen.home
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -22,6 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Settings
@@ -50,7 +52,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.ayko.trackitt.service.sms.SmsAccess
+import com.ayko.trackitt.service.sms.SmsAccessHelp
+import com.ayko.trackitt.ui.component.SmsAccessHelpDialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -83,6 +88,7 @@ fun HomeScreen(
     onBudgetTap: () -> Unit = {},
     onInsightsTap: (Int, Int) -> Unit = { _, _ -> },
     onTransactionTap: (Long) -> Unit = {},
+    onRecapTap: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val selectedPeriod by viewModel.selectedPeriod.collectAsStateWithLifecycle()
@@ -99,6 +105,14 @@ fun HomeScreen(
     val currentYear by viewModel.currentYear.collectAsStateWithLifecycle(initialValue = 2026)
 
     val dayLabel by viewModel.dayLabel.collectAsStateWithLifecycle(initialValue = "Today")
+    val recapYear by viewModel.recapYear.collectAsStateWithLifecycle()
+    var dismissedRecaps by remember {
+        mutableStateOf(displayPrefs.getStringSet(KEY_RECAPS_SEEN, emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet())
+    }
+    fun dismissRecap(year: Int) {
+        dismissedRecaps = dismissedRecaps + year
+        displayPrefs.edit().putStringSet(KEY_RECAPS_SEEN, dismissedRecaps.map { it.toString() }.toSet()).apply()
+    }
 
     val empty = chartCategories.isEmpty()
     var showMonthPicker by remember { mutableStateOf(false) }
@@ -131,28 +145,29 @@ fun HomeScreen(
 
     LaunchedEffect(Unit) {
         viewModel.refresh()
-        val receiveGranted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.RECEIVE_SMS
-        ) == PackageManager.PERMISSION_GRANTED
-        val readGranted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.READ_SMS
-        ) == PackageManager.PERMISSION_GRANTED
-        val bothGranted = receiveGranted && readGranted
-        viewModel.smsPermissionGranted.value = bothGranted
+    }
 
-        if (bothGranted) {
+    // Checked on every return to the app too, so access turned on in App info is picked up.
+    LifecycleResumeEffect(Unit) {
+        val granted = SmsAccess.isGranted(context)
+        viewModel.smsPermissionGranted.value = granted
+        if (granted) {
             val prefs = context.getSharedPreferences("trackitt", 0)
             if (!prefs.getBoolean("backfill_completed", false)) {
                 viewModel.onSmsPermissionResult(true, context)
             }
         }
+        onPauseOrDispose { }
     }
 
+    var smsHelp by remember { mutableStateOf<SmsAccessHelp?>(null) }
+    smsHelp?.let { SmsAccessHelpDialog(it, onDismiss = { smsHelp = null }) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         val allGranted = results.values.all { it }
         viewModel.onSmsPermissionResult(allGranted, context)
+        if (!allGranted) smsHelp = SmsAccess.helpAfterDenial(context)
     }
 
     val periodLabel = if (selectedPeriod == Period.DAY) dayLabel.uppercase() else monthName.uppercase()
@@ -292,6 +307,18 @@ fun HomeScreen(
                 }
             }
 
+            // The year's recap, offered through December and January until opened or dismissed.
+            recapYear?.takeUnless { it in dismissedRecaps }?.let { year ->
+                RecapBanner(
+                    year = year,
+                    onOpen = {
+                        dismissRecap(year)
+                        onRecapTap(year)
+                    },
+                    onDismiss = { dismissRecap(year) },
+                )
+            }
+
             // SMS permission card
             if (!smsGranted) {
                 Row(
@@ -318,10 +345,7 @@ fun HomeScreen(
                     Spacer(Modifier.width(8.dp))
                     Button(
                         onClick = {
-                            permissionLauncher.launch(arrayOf(
-                                Manifest.permission.RECEIVE_SMS,
-                                Manifest.permission.READ_SMS,
-                            ))
+                            permissionLauncher.launch(SmsAccess.PERMISSIONS)
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -418,6 +442,53 @@ fun HomeScreen(
                     selectedCategoryForSheet = null
                 },
                 total = allChartCategories.find { it.category == sheetCategory }?.total ?: sheetTransactions.sumOf { it.amount },
+            )
+        }
+    }
+}
+
+private const val KEY_RECAPS_SEEN = "recaps_seen"
+
+/** A dark, can't-miss card: the year's recap is ready. */
+@Composable
+private fun RecapBanner(year: Int, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(OnSurface)
+            .clickable(onClick = onOpen)
+            .padding(start = 18.dp, top = 14.dp, bottom = 14.dp, end = 6.dp),
+    ) {
+        Icon(
+            Icons.Filled.Celebration,
+            contentDescription = null,
+            tint = com.ayko.trackitt.ui.theme.PrimaryContainer,
+            modifier = Modifier.size(26.dp),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Your $year in money",
+                color = com.ayko.trackitt.ui.theme.PrimaryContainer,
+                fontFamily = com.ayko.trackitt.ui.theme.FrauncesFamily,
+                fontSize = 22.sp,
+            )
+            Text(
+                "Your year recap is ready. Tap to see it.",
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f),
+                fontFamily = TrackittBodyFamily,
+                fontSize = 13.sp,
+            )
+        }
+        IconButton(onClick = onDismiss) {
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = "Dismiss",
+                tint = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
