@@ -11,10 +11,10 @@ The recommendation, in order:
 1. **Groundwork first** (about 6–8 weeks). Add currencies, region settings, a pure-Kotlin parser module, and a fixture-based test runner that contributors can use without sharing anyone's messages.
 2. **Generic before specific.** Extend the Ghana approach (find the amount, read the words around it) with per-country "region packs". First measure how far that gets on public example messages, and write exact parsers only where it falls short.
 3. **Kenya (M-Pesa) as the first new country**, then an MTN MoMo or Airtel Money country (Uganda or Zambia) or Bangladesh (bKash). Not Nigeria first: bank SMS there is declining, so email alerts matter more.
-4. **Apply for Google Play's SMS exception with the full app.** PennyWise, a similar app, is on Play with SMS access. Keep a no-SMS version as the fallback rather than the plan.
+4. **Apply for Google Play's SMS exception with the full app.** A comparable open-source SMS tracker we researched is on Play with SMS access. Keep a no-SMS version as the fallback rather than the plan.
 5. **Support multiple currencies.** Keep every amount in its own currency, with totals per currency or converted by rates the user can see. This also fixes Ghana today: dollar-account alerts are currently dropped.
 6. **Add "Share to Trackitt"** for SMS and alert emails. It's a fallback for people who won't grant SMS access and for banks that only email.
-7. **iOS is feasible but comes later.** PennyWise already ships on iPhone through Shortcuts, and having a Mac removes the main blocker. It still can't import past messages and is a second app to build (10–16 weeks). Revisit once Android has traction abroad.
+7. **iOS is feasible but comes later.** A comparable app already ships on iPhone through Shortcuts, and having a Mac removes the main blocker. It still can't import past messages and is a second app to build (10–16 weeks). Revisit once Android has traction abroad.
 
 About 4–5 months of one developer's time gets Kenya and one more market on a solid base.
 
@@ -46,30 +46,30 @@ SMS is only worth parsing where it is still the main receipt. That changes the o
 
 | Market | SMS still the receipt? | Competition | Verdict |
 |---|---|---|---|
-| Kenya, M-Pesa | Yes. Since 2026, numbers in person-to-person messages are partly masked, and optional "Jumbe" split notifications send a second SMS without a balance. | PennyWise covers it | **First.** Biggest mobile-money market; well-known format. |
+| Kenya, M-Pesa | Yes. Since 2026, numbers in person-to-person messages are partly masked, and optional "Jumbe" split notifications send a second SMS without a balance. | A comparable open-source app covers it | **First.** Biggest mobile-money market; well-known format. |
 | Uganda, Zambia, Rwanda (MTN MoMo, Airtel Money) | Yes, but no public templates were found. | None found | **Strong second.** Closest to Trackitt's MoMo know-how. Needs local testers for real formats. |
-| Bangladesh, bKash | Yes; bKash tells users to check the SMS. | PennyWise covers it | Good second or third. |
-| Tanzania, M-Pesa | Yes. Same sender as Kenya; twin Swahili and English messages. | PennyWise | After Kenya, once Unicode and Swahili are handled. |
-| Nigeria, bank alerts | Declining. SMS alert fees rose in 2025, users switch alerts off, and email alerts became free under the 2026 CBN framework (reported). | PennyWise covers big banks | Through the generic parser and an NGN pack; not a lead market. |
-| India, bank and UPI alerts | Yes for cards and banks, but small UPI payments send no SMS at some banks. | Crowded (Axio, PennyWise and others) | Last. |
+| Bangladesh, bKash | Yes; bKash tells users to check the SMS. | A comparable open-source app covers it | Good second or third. |
+| Tanzania, M-Pesa | Yes. Same sender as Kenya; twin Swahili and English messages. | A comparable open-source app | After Kenya, once Unicode and Swahili are handled. |
+| Nigeria, bank alerts | Declining. SMS alert fees rose in 2025, users switch alerts off, and email alerts became free under the 2026 CBN framework (reported). | A comparable open-source app covers big banks | Through the generic parser and an NGN pack; not a lead market. |
+| India, bank and UPI alerts | Yes for cards and banks, but small UPI payments send no SMS at some banks. | Crowded (several closed and open-source apps) | Last. |
 | Pakistan, JazzCash and Easypaisa | Probably; no authoritative templates found. | Little | Later, with local contributors. |
 | Philippines, GCash | No. Most confirmations moved to the in-app inbox in 2022. | n/a | Drop. |
 
-### The main competitor: PennyWise
+### The closest comparable app
 
-PennyWise ([github.com/sarim2000/pennywiseai-tracker](https://github.com/sarim2000/pennywiseai-tracker)) is open source (AGPL-3.0, about 630 stars, actively developed). It's written in Kotlin, with a shared parser module.
+The closest comparable app we researched is open source (AGPL-3.0) and actively developed. It's written in Kotlin, with a shared parser module.
 
 - **Coverage.** It parses about 180 banks and wallets across Kenya, Nigeria, Bangladesh and India.
-- **Platforms.** It's on [Google Play](https://play.google.com/store/apps/details?id=com.pennywiseai.tracker) and the [App Store](https://apps.apple.com/us/app/pennywise-ai-expense-tracker/id6793073167), and has an F-Droid build.
+- **Platforms.** It's on Google Play, the App Store and F-Droid.
 - **Its Play build asks for much more than Trackitt:** SMS read and receive, internet, contacts, microphone and Play billing (a paid Pro tier). It uses the internet for exchange rates, AI features and the Pro tier.
 
 Where Trackitt differs:
 
-- **No internet permission at all.** A guarantee anyone can verify; PennyWise can't make it.
+- **No internet permission at all.** A guarantee anyone can verify; that app can't make it.
 - **Mobile money outside Kenya and India.** MTN MoMo and Airtel Money in other countries, Telecel, GhanaPay and AT Money are uncovered.
 - **Content-based parsing.** New banks work without an update.
 
-**Learning from PennyWise is fine; copying from it isn't.** Its licence is AGPL-3.0 and Trackitt's is Apache-2.0.
+**Learning from apps like it is fine; copying from them isn't.** That app's licence is AGPL-3.0 and Trackitt's is Apache-2.0.
 
 - **Fine:**
   - reading its parsers to learn each bank's message format and edge cases;
@@ -77,7 +77,6 @@ Where Trackitt differs:
   - comparing its features.
 - **Not fine:** copying its code, regexes, fixture messages or text word for word. Write our own from what we learn, and our own made-up test messages.
 
-Several other App Store apps are also called "PennyWise". It's a common English word, which is why the name is hard for anyone to protect. See "Protecting the name" below.
 
 ## Parsers anyone can contribute
 
@@ -119,8 +118,8 @@ Exact parsers are written only where the hit rate says they're needed, and for t
 
 | Source | Use | Notes |
 |---|---|---|
-| Permissively licensed projects: `transaction-sms-parser` (MIT, India), `momo-parse` (MIT, Ghana), ZenMoney `sms-formats` | Reuse with attribution, after checking each licence | Check the licence of every repo before use |
-| PennyWise (AGPL) | Learn formats and edge cases | Don't copy its messages; write our own made-up equivalents |
+| Permissively licensed (MIT) open-source parsers for India and Ghana, and a budgeting app's open repository of bank message formats | Reuse with attribution in NOTICE, after checking each licence | Check the licence of every repo before use |
+| Copyleft (AGPL/GPL) apps | Learn formats and edge cases | Don't copy their messages; write our own made-up equivalents |
 | Banks' and wallets' own pages (FAQs, security tips, "what a genuine message looks like") | Learn formats | Public; rewrite with made-up details |
 | Contributors in each country | The main long-term source | Only after running the redaction script on their own phone |
 | Public datasets (Hugging Face, Kaggle) | Avoid | They mix in scam messages and have unclear licences |
@@ -138,7 +137,7 @@ Code isn't the bottleneck; **safe sample messages are**. So:
 
 ### Rule files: later, not first
 
-Don't design a rule-file format up front. Build Kenya in Kotlin, then extract a declarative format once two or three countries show the common shape. The best model found is ZenMoney's `sms-formats`: a folder per bank with sender IDs, and per format a regex, a column mapping and example messages, where CI checks each example matches its own format and no other. hledger's CSV rules and Actual Budget's payee rules are good models for the rename and categorise layer.
+Don't design a rule-file format up front. Build Kenya in Kotlin, then extract a declarative format once two or three countries show the common shape. The best model found is a budgeting app's open repository of bank message formats: a folder per bank with sender IDs, and per format a regex, a column mapping and example messages, where CI checks each example matches its own format and no other. Rule files from a plain-text accounting tool and payee rules from an open-source budgeting app are good models for the rename and categorise layer.
 
 ### Keeping categories and transfers working per country
 
@@ -241,10 +240,10 @@ The first step folds into phase 1. The second is worth doing early, even before 
 **Google Play has a real exception:** "SMS-based money management, for example apps that track and manage budget", covering READ_SMS and RECEIVE_SMS. It's granted case by case through the Permissions Declaration Form, which requires a video and takes up to several weeks. The policy also says money apps "may not exfiltrate or share non-financial or personal SMS history". **An app with no internet permission is the strongest possible answer to that.**
 
 Outcomes vary, but approval is clearly possible:
-- **PennyWise was approved.** Its Play build (the "standard" flavour) declares `READ_SMS` and `RECEIVE_SMS`, alongside internet, contacts, microphone and billing, with no separate SMS-free build for Play. So an app that tracks and budgets from SMS passed the declaration. We can't see how long its review took.
-- **Finvantage, an offline app, was rejected**, with "manual input is an alternative" given as the reason. It also asked for call-log access.
+- **A comparable app was approved.** Its Play build (the "standard" flavour) declares `READ_SMS` and `RECEIVE_SMS`, alongside internet, contacts, microphone and billing, with no separate SMS-free build for Play. So an app that tracks and budgets from SMS passed the declaration. We can't see how long its review took.
+- **An offline finance app was rejected**, with "manual input is an alternative" given as the reason. It also asked for call-log access.
 
-Trackitt asks for less than PennyWise and can't send data anywhere, so its case should be at least as strong.
+Trackitt asks for less than that app and can't send data anywhere, so its case should be at least as strong.
 
 **Recommendation:**
 
@@ -278,11 +277,27 @@ How "Share to Trackitt" should work:
 
 Effort: about 1–2 weeks once the parser core (phase 2) exists, plus bank-specific fixtures from contributors.
 
+## Try it with example data
+
+Several money apps we researched let people explore with demo data before connecting anything. Trackitt should do the same. It matters more for Trackitt than most, because the first thing it asks for is SMS access, the permission people are most wary of.
+
+- **On first launch, offer two choices:** "Use my SMS" and "Explore with example data".
+- **The example data is a believable, made-up month**: MoMo payments, trotro, data bundles, a church offering, a salary, a budget nearly used up. It's built from the same made-up fixtures the parser tests use, so it stays realistic. Other regions get their own example month from their region pack.
+- **It's always clearly labelled.** A banner reads "Example data" with a button for "Start with my own SMS". The example data lives in a separate database file, so it can never mix with real data, and switching deletes it.
+- **Why it's worth it:**
+  - People see what Trackitt does before granting anything, which builds trust.
+  - iPhone visitors and people who won't share SMS can still explore.
+  - Google Play's SMS declaration needs a demo video, and this gives a safe one.
+  - Website screenshots and the share card can use the same data, so marketing never shows anyone's real money.
+  - Translators can check every screen.
+
+Effort: about 1 week.
+
 ## iOS
 
 **What works.**
 - A Shortcuts personal automation triggered by "Message" can run without asking, and can pass the message text to an App Intent that saves it without opening the app.
-- PennyWise does exactly this, and several App Store expense apps document it.
+- A comparable open-source app does exactly this, and several App Store expense apps document it.
 - The privacy story survives: the text goes from Shortcuts straight to the app on the phone.
 
 **The limits.**
@@ -314,7 +329,7 @@ The shared parser is the 2–4 week part; the rest is most of the time.
 - **A Mac**, because Xcode only runs on macOS and it's needed to build, sign, simulate and submit. David has one, so this isn't a blocker. Cloud Macs (GitHub Actions macOS runners, Codemagic) can build releases too.
 - **An Apple Developer account:** $99 a year.
 
-**The main technical risk is regex behaviour.** Android, the JVM used for tests, Kotlin/Native and Swift each use a different regex engine. Keep a golden test file generated on the JVM and replay it on iOS. PennyWise does this, and its setup is worth studying (not copying).
+**The main technical risk is regex behaviour.** Android, the JVM used for tests, Kotlin/Native and Swift each use a different regex engine. Keep a golden test file generated on the JVM and replay it on iOS. A comparable app does this, and the approach is worth studying (not copying).
 
 **Mac app.** A macOS version is a separate, later question. Once a shared core exists, Compose Multiplatform desktop or a Mac Catalyst build of the iOS app are the likely routes. A Mac can't read phone SMS, so it would rely on statement import, or on syncing from the phone without the internet (a backup file).
 
@@ -322,7 +337,7 @@ The shared parser is the 2–4 week part; the rest is most of the time.
 
 ## Protecting the name
 
-Copies are a real risk for an app people trust with their money. A fake "Trackitt" that does have internet access would be a perfect scam. On the App Store, several unrelated apps share the name "PennyWise", because it's a common word. Apple bans copycat apps (guidelines 4.1 and 5.2) but mostly acts on complaints, and acts readily only on registered trademarks.
+Copies are a real risk for an app people trust with their money. A fake "Trackitt" that does have internet access would be a perfect scam. On the App Store, several unrelated money apps share one common-word name, which nobody can protect. Apple bans copycat apps (guidelines 4.1 and 5.2) but mostly acts on complaints, and acts readily only on registered trademarks.
 
 - **Register "Trackitt" as a trademark in Ghana** with the Registrar-General's Department, and later in each country Trackitt expands to. "Trackitt" is distinctive, which makes it registrable and enforceable on both stores.
 - **Reserve the name on the stores early.**
@@ -353,6 +368,7 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 | 5 | Categories everywhere | 1–2 wks | Unicode matching, per-region keyword files, regional labels, region-aware prompts |
 | 6 | Second market | 2–3 wks each | Uganda or Zambia (MoMo/Airtel), or Bangladesh; then Tanzania |
 | 7 | Rule-file format | 3–5 wks | Extracted from what the real regions share |
+| 7b | Example data | about 1 wk | "Explore with example data" at first launch, separate database, clear label; also feeds the Play video and website screenshots |
 | 8 | Share to Trackitt (SMS and email) | 1–2 wks | Share sheet in, preview, dedupe across SMS and email; needed by the no-SMS flavour |
 | 9 | Statement import | 3–4 wks per format | M-Pesa PDF first; the main feature of the no-SMS flavour |
 | 10 | iOS | 10–16 wks | Optional 1–2 week proof of concept first; the full app only with clear Android traction abroad |
@@ -367,7 +383,7 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 5. One sender ID or brand spanning countries (M-Pesa Kenya and Tanzania; MTN, Airtel and banks in several countries).
 6. Maintenance load for one developer across many countries.
 7. Android developer verification for sideloaded apps from 2027.
-8. PennyWise's head start on M-Pesa, Nigerian banks, bKash and iOS.
+8. A comparable open-source app's head start on M-Pesa, Nigerian banks, bKash and iOS.
 9. Copycat apps using the Trackitt name.
 
 ## Decisions for David
@@ -381,11 +397,6 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 
 ## Sources
 
-- PennyWise source, used as a format reference only (AGPL, do not copy): https://github.com/sarim2000/pennywiseai-tracker
-- PennyWise on Google Play: https://play.google.com/store/apps/details?id=com.pennywiseai.tracker
-- PennyWise on the App Store: https://apps.apple.com/us/app/pennywise-ai-expense-tracker/id6793073167
-- transaction-sms-parser (MIT): https://github.com/saurabhgupta050890/transaction-sms-parser
-- momo-parse (MIT): https://github.com/theboylexis/momo-parse-api
 - App Store Review Guidelines (4.1 copycats, 5.2 intellectual property): https://developer.apple.com/app-store/review/guidelines/
 - M-Pesa masked numbers: https://techcabal.com/2026/03/16/how-safaricoms-new-m-pesa-masked-phone-number-feature-will-work/
 - M-Pesa Jumbe split notifications: https://techweez.com/2026/10/06/safaricom-jumbe-mpesa-split-notifications/
@@ -406,9 +417,5 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 - SMS filter extension limits: https://developer.apple.com/documentation/identitylookup/sms-and-mms-message-filtering
 - Compose Multiplatform for iOS stable: https://blog.jetbrains.com/kotlin/2025/05/compose-multiplatform-1-8-0-released-compose-multiplatform-for-ios-is-stable-and-production-ready/
 - Kotlin Swift export (alpha): https://kotlinlang.org/docs/native-swift-export.html
-- ZenMoney sms-formats: https://github.com/zenmoney/sms-formats
-- hledger CSV rules: https://hledger.org/csv.html
-- Actual Budget rules: https://actualbudget.org/docs/budgeting/rules/
 - M-Pesa statements: https://www.safaricom.co.ke/personal/m-pesa/do-more-with-m-pesa/m-pesa-statement
-- mpesa2csv: https://github.com/davidamunga/mpesa2csv
 - PdfBox-Android: https://github.com/TomRoush/PdfBox-Android
