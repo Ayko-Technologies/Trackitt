@@ -71,15 +71,20 @@ ceiling, flooring, door, doors, window, windows, burglar proof, fence, fencing, 
 building, site, contractor, hardware, hardware store, nails and screws, screws, timber, wood, plywood
 
 [BILLS]
-bill, bills, utility, utilities, ecg, gwcl, postpaid, dstv, gotv, startimes, netflix, spotify, showmax,
-apple music, youtube premium, youtube music, disney plus, disney, prime video, amazon prime, hulu, hbo,
-max subscription, deezer, audiomack, boomplay, tidal, chatgpt, openai, canva, adobe, microsoft,
-office 365, microsoft 365, icloud, google one, google storage, dropbox, subscription, subscriptions,
-membership, internet, wifi, wi fi, broadband, fibre, fiber, data, data bundle, bundle, bundles,
-internet bundle, router subscription, surfline, starlink, insurance, premium, life insurance,
-tv licence, tv license, licence fee, levy, tax, taxes, property rate, rates, service charge,
-bank charges, account fee, service fee, service fees, card service, card fee, maintenance fee,
-monthly fee, sms alert, capcut, cap cut, loan repayment, loan, interest, momo fee, e levy, elevy, sms fee
+bill, bills, utility, utilities, ecg, gwcl, postpaid, internet, wifi, wi fi, broadband, fibre, fiber,
+data, data bundle, bundle, bundles, internet bundle, router subscription, surfline, starlink, insurance,
+premium, life insurance, tv licence, tv license, licence fee, levy, tax, taxes, property rate, rates,
+service charge, bank charges, account fee, service fee, service fees, card service, card fee,
+maintenance fee, monthly fee, sms alert, loan repayment, loan, interest, momo fee, e levy, elevy, sms fee
+
+[SUBSCRIPTIONS]
+subscription, subscriptions, subscribe, membership, membership fee, renewal fee, monthly plan,
+annual plan, yearly plan, dstv, gotv, startimes, multichoice, netflix, spotify, showmax, apple music,
+apple tv, apple one, itunes, app store, youtube, youtube premium, youtube music, disney plus, disney,
+prime video, amazon prime, hulu, hbo, max subscription, deezer, audiomack, boomplay, tidal, chatgpt,
+openai, canva, adobe, microsoft, office 365, microsoft 365, icloud, google one, google storage,
+google play, play store, dropbox, capcut, cap cut, linkedin premium, gym, gym membership, gym fees, claude ai, claude pro, anthropic, perplexity,
+midjourney, github copilot
 
 [AIRTIME]
 airtime, credit, phone credit, top up, topup, recharge, recharge card, scratch card, mtn credit,
