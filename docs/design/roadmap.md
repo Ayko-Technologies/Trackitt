@@ -555,47 +555,63 @@ A Pro tier is allowed in the main edition, as long as the core stays free: readi
 
 The website is the link people share and the page search engines find. Its job is trust first, then the download.
 
-**Done:** a website design system in Paper (the trackitt file, "Website — Design System" page). It covers colour, type, shapes, components, voice, page rules and the share card, all built from the app's own palette, fonts and shapes.
+**International first, with a route per country.** The main site speaks to anyone whose money moves by SMS. Each country gets its own route, starting with **`/gh`** for Ghana. Country routes carry the local detail: networks and banks, the local currency in examples, local words, and the install guide as people there experience it. New routes (`/ke`, `/ug`, `/ng` and so on) are added as each region pack ships.
+
+**Done:** a website design system in Paper (the trackitt file, "Website — Design System" page). It covers colour, type, shapes, components, voice, page rules and the share card, all built from the app's own palette, fonts and shapes. Its copy and some rules were written Ghana-first: GH₵ examples, `lang="en-GH"`, phone-share figures for Ghana. It needs a pass to split what's international from what belongs on `/gh`.
 
 **To do:**
 1. **Page designs in Paper**, then the build. David is supplying the design direction.
 2. **Decide the mascot** ("Give the cookie a face?").
-3. **Pages:**
-   - a homepage (what Trackitt does, app moments as cards, privacy, download);
+3. **Site structure:**
+
+   | Route | Audience | Content |
+   |---|---|---|
+   | `/` (international home) | Anyone with money SMS | What Trackitt does, in neutral words ("your money messages" rather than MoMo) and neutral example amounts; the privacy promise; which countries are supported today; "Request your country"; download |
+   | `/gh` (Ghana) | Visitors in Ghana | MoMo, Telecel Cash, AT Money, GhanaPay and the banks by name; GH₵ examples; local words (trotro, data bundles, church offering); the Ghana install guide; Ghana FAQ |
+   | `/privacy`, `/verify` (check your download), `/install`, `/faq`, `/releases` | Everyone | Shared pages. Country routes link to them and add local notes where needed |
+   | `/ke`, `/ug`, `/ng`… | Later | Added as each region pack ships |
+
+4. **Getting Ghana visitors to `/gh`, without tracking them:**
+   - **No IP lookup.** IP geolocation would mean a third-party service or a server, against the site's own no-tracking rule.
+   - **Use the browser itself.** If its language or time zone suggests Ghana (`en-GH`, `Africa/Accra`), show a small "In Ghana? See Trackitt for Ghana" bar linking to `/gh`, and remember the choice in the browser.
+   - **No automatic redirect.** It confuses search engines and people abroad who want the main page.
+   - **Links shared in Ghana point straight to `/gh`:** the 23 December WhatsApp groups and the X post.
+5. **Honest about coverage.** The home page says which countries Trackitt reads SMS from today (Ghana), what's coming, and offers "Request your country". This links to the same request flow as "Request your bank", so international visitors know where they stand before installing.
+6. **Pages:** each has a version or local notes per route where needed:
    - privacy and "Check your download" (checksum and certificate fingerprint);
    - an install guide with screenshots, including the Android 15+ "Allow restricted settings" steps;
    - the FAQ;
    - release notes.
-4. **Screenshots** from the example-data mode only, never real data.
-5. **Platform-aware download.** The Android card by default; an honest "On an iPhone?" card for iOS visitors (about 30% of phones in Ghana). Download links go to the GitHub release only.
-6. **Editions.** Once the offline edition exists, each download card names its edition, and "No internet permission" appears only on the offline one.
-7. **Performance and privacy rules:**
-   - design at 360px first;
-   - under 250 KB for the first screen;
-   - self-hosted fonts;
-   - no third-party requests, trackers or cookie banners.
-8. **SEO foundations:**
-   - one H1 per page, titles under 60 characters, descriptions under 155;
-   - SoftwareApplication structured data (free, Android 8+);
-   - a sitemap and robots.txt;
-   - canonical URLs;
-   - a 1200×630 share image under 300 KB so WhatsApp shows it;
-   - `lang="en-GH"`.
-9. **Where it lives.** No domain, hosting or deployment without David's go-ahead. The options:
+7. **Screenshots** from the example-data mode only, never real data. The home page uses a neutral example set; `/gh` uses the Ghana one (GH₵, MoMo).
+8. **Platform-aware download.** The Android card by default; an honest "On an iPhone?" card for iOS visitors. In Ghana about 30% of phones are iPhones, so `/gh` says so plainly. Download links go to the GitHub release only.
+9. **Editions.** Once the offline edition exists, each download card names its edition, and "No internet permission" appears only on the offline one.
+10. **Performance and privacy rules:**
+    - design at 360px first, the most common phone width in Ghana and common across Africa and South Asia;
+    - under 250 KB for the first screen;
+    - self-hosted fonts;
+    - no third-party requests, trackers or cookie banners.
+11. **SEO foundations, per route:**
+    - **Basics:** one H1 per page, titles under 60 characters, descriptions under 155, canonical URLs, a sitemap listing every route, and robots.txt.
+    - **Language tags:** `lang="en"` on international pages and `lang="en-GH"` on `/gh`. `hreflang` links tie each country route to the international page, with `x-default` pointing to `/`.
+    - **Structured data:** SoftwareApplication data (free, Android 8+), with supported countries listed as they're added.
+    - **Share images:** one 1200×630 image per route, each under 300 KB so WhatsApp shows it. The international one says "See where your money went"; the Ghana one "See where your MoMo went".
+12. **Where it lives.** No domain, hosting or deployment without David's go-ahead. A `.com.gh` domain no longer fits an international site; `/gh` covers Ghana. The options:
 
-   | Option | For | Against |
-   |---|---|---|
-   | A page on the Ayko Technologies site | Nothing new to buy; builds Ayko's name | Harder to share; Trackitt gets no address of its own; tied to that site's stack |
-   | A subdomain of Ayko's domain | Free; clearly from Ayko; own pages and sitemap | A longer link to share in WhatsApp |
-   | Its own domain (`.com`, `.app` or `.com.gh`) | Short and memorable; best for sharing and search | A yearly cost; must be renewed, or a scammer could take it |
+    | Option | For | Against |
+    |---|---|---|
+    | A page on the Ayko Technologies site | Nothing new to buy; builds Ayko's name | Harder to share; Trackitt gets no address of its own; tied to that site's stack |
+    | A subdomain of Ayko's domain | Free; clearly from Ayko; own pages and sitemap | A longer link to share |
+    | Its own domain (`.com` or `.app`) | Short and memorable; best for sharing and search; works for every country | A yearly cost; must be renewed, or a scammer could take it |
 
-   Recommendation: its own short domain, served free from GitHub Pages in this repo, so the site's history is public like the code.
-10. **Ongoing SEO**, in small steps:
-    - one helpful article or FAQ a week on Ghanaian money topics (MoMo fees explained, budgeting on a salary that comes early, tracking susu and lending to family, reading your MoMo statement);
-    - a monthly Search Console check: what people searched, which pages they found, any errors;
-    - start with the phrases "MoMo expense tracker", "track mobile money spending" and "budget app Ghana", and adjust to what Search Console shows.
-11. **Review another budgeting app's onboarding and demo-account flow** once David has screenshots, and fold what works into the example-data mode.
-12. **Decide the voice.** Should the site use local Ghanaian flavour (MoMo, trotro, "where the month went") or stay neutral? Draft a few sample lines in each style to compare.
+    Recommendation: its own short international domain, served free from GitHub Pages in this repo, so the site's history is public like the code.
+13. **Ongoing SEO**, in small steps:
+    - **International:** one helpful article a month on topics that travel, such as tracking spending from SMS, a private budget app with no account, and what a money app can see on your phone.
+    - **Ghana (`/gh`):** one article or FAQ a week, such as MoMo fees explained, budgeting on a salary that comes early, tracking susu and lending to family, and reading your MoMo statement.
+    - **A monthly Search Console check per route:** what people searched, which pages they found, any errors.
+    - **Starting phrases:** internationally "SMS expense tracker", "mobile money tracker" and "private budget app"; on `/gh`, "MoMo expense tracker", "track mobile money spending" and "budget app Ghana". Adjust to what Search Console shows.
+14. **Review another budgeting app's onboarding and demo-account flow** once David has screenshots, and fold what works into the example-data mode.
+15. **Decide the voice.** The international site is plain and neutral. `/gh` keeps local flavour (MoMo, trotro, "where the month went"). Draft sample lines for both to agree the tone.
+16. **Translations later.** French and Swahili routes or languages arrive with those countries, from the same string files as the app.
 
 ## Fixes and housekeeping
 
@@ -654,7 +670,7 @@ The website is the link people share and the page search engines find. Its job i
 6. Currencies: switch to whole minor units in the same migration (recommended)? And should foreign spending be counted in the home total by default, or only when the user turns it on (recommended)?
 7. What would Pro include, and when? It should never be needed for the core: reading SMS, categories, budgets, backups.
 8. The mascot: give the cookie a face, or not?
-9. Where the website lives: an Ayko page, an Ayko subdomain, or its own domain?
+9. Where the website lives: an Ayko page, an Ayko subdomain, or its own international domain? (`/gh` serves Ghana either way.)
 10. Which Ghana product features come first? Payday cycle, hide amounts and lent/borrowed look like the quickest wins.
 
 ## Issue list
@@ -756,13 +772,16 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Mac app, later (iOS)
 
 **Website**
-- [ ] Page designs in Paper (Website)
+- [ ] Revise the Paper design system: split international from `/gh` copy and rules (Website)
+- [ ] Page designs in Paper: international home and `/gh` (Website)
 - [ ] Decide the domain and hosting (Website)
-- [ ] Build the site: home, privacy and download check, install guide, FAQ, release notes (Website)
-- [ ] SEO foundations: titles, structured data, sitemap, share image (Website)
-- [ ] Weekly article and monthly Search Console routine (Website)
+- [ ] Build the site: `/`, `/gh`, privacy, check your download, install guide, FAQ, release notes (Website)
+- [ ] "In Ghana?" bar using browser language and time zone; no IP lookup or redirect (Website)
+- [ ] "Supported countries" and "Request your country" on the home page (Website)
+- [ ] SEO per route: titles, hreflang and x-default, structured data, sitemap, a share image per route (Website)
+- [ ] Monthly international article, weekly `/gh` article, and the Search Console routine (Website)
 - [ ] Review another app's onboarding and demo-account flow (Website)
-- [ ] Decide the website's voice, with sample lines in each style (Website)
+- [ ] Decide the voice for the international site and `/gh`, with sample lines (Website)
 
 **Name and trust**
 - [ ] File a Ghana trademark for "Trackitt" (Protecting the name)
