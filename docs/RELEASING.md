@@ -15,13 +15,26 @@ Signing keys never go in this repository. Gradle reads them from `~/.config/trac
 
 ## Releases
 
-Pushing a tag such as `v0.2.0` runs the release workflow. When these repository secrets are set, it builds `assembleRelease` signed with the release key, so each release installs over the last:
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Write the release notes for people installing the app in `docs/releases/vX.Y.Z.md`: what's new, the privacy promise, and how to install.
+3. Merge to `main`, then push a tag such as `v0.2.0` on that commit.
+
+The release workflow then builds `assembleRelease` signed with the release key. It refuses to release if:
+
+- the signing secrets are missing; there is no unsigned or debug-signed fallback
+- the APK's version doesn't match the tag
+- the APK isn't signed with the Trackitt certificate
+- the APK asks for internet access
+
+It drafts a GitHub release from the notes file and appends the APK's SHA-256 checksum and the certificate fingerprint. A maintainer reads the draft over and publishes it.
+
+These repository secrets must be set:
 
 - `TRACKITT_RELEASE_KEYSTORE_BASE64`: `base64 -w0 trackitt-release.keystore`
 - `TRACKITT_RELEASE_STORE_PASSWORD`, `TRACKITT_RELEASE_KEY_ALIAS`, `TRACKITT_RELEASE_KEY_PASSWORD`
-- Optionally `TRACKITT_DEV_KEYSTORE_BASE64`, so CI debug builds share the dev key too.
+- Optionally `TRACKITT_DEV_KEYSTORE_BASE64`, so CI debug builds share the dev key.
 
-Without the release secrets, it falls back to a debug-signed preview APK as before.
+The release certificate's SHA-256 fingerprint, which users can check, is in the README and in `.github/workflows/release.yml`.
 
 Moving a phone from a debug build to a release build changes the signing key, so the app must be reinstalled once. Save a backup file first (Settings > Save a backup file) and restore it after installing.
 

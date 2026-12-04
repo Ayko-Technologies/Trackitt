@@ -81,7 +81,8 @@ enum class Personality(val title: String, val line: String) {
                 TransactionCategory.TRANSPORT -> MOVER
                 TransactionCategory.BILLS, TransactionCategory.HOUSE -> STEADY_HAND
                 TransactionCategory.HOME_PROJECT -> BUILDER
-                TransactionCategory.SHOPPING, TransactionCategory.BEAUTY, TransactionCategory.ELECTRONICS -> TRENDSETTER
+                TransactionCategory.SHOPPING, TransactionCategory.BEAUTY, TransactionCategory.ELECTRONICS,
+                TransactionCategory.SUBSCRIPTIONS -> TRENDSETTER
                 TransactionCategory.EDUCATION -> LEARNER
                 TransactionCategory.CHURCH -> GIVER
                 TransactionCategory.HEALTH -> CARETAKER
