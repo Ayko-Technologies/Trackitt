@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -41,6 +42,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 repository.reviewAutoTransfers()
                 prefs.edit().putBoolean(KEY_REVIEWED_AUTO_TRANSFERS, true).apply()
             }
+            if (!prefs.getBoolean(KEY_SUBSCRIPTIONS_SPLIT, false)) {
+                repository.moveSubscriptionsOutOfBills()
+                prefs.edit().putBoolean(KEY_SUBSCRIPTIONS_SPLIT, true).apply()
+            }
             if (prefs.getInt(KEY_DICTIONARY_VERSION, 0) < DICTIONARY_VERSION) {
                 repository.recategorizeFromDictionary()
                 prefs.edit().putInt(KEY_DICTIONARY_VERSION, DICTIONARY_VERSION).apply()
@@ -48,6 +53,20 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
         SmsBackfillWorker.resumeIfUnfinished(application)
     }
+
+    /**
+     * The year whose recap Home offers: the current one through December, and the one just ended
+     * through January. Null the rest of the year, or when Trackitt has nothing for it.
+     */
+    val recapYear: StateFlow<Int?> = flow {
+        val today = LocalDate.now()
+        val year = when (today.monthValue) {
+            12 -> today.year
+            1 -> today.year - 1
+            else -> null
+        }
+        emit(year?.takeIf { it in repository.recapYears() })
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _refreshTrigger = MutableStateFlow(0)
     fun refresh() { _refreshTrigger.value++ }
@@ -204,6 +223,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private companion object {
         const val KEY_REVIEWED_AUTO_TRANSFERS = "reviewed_auto_transfers_v1"
         const val KEY_DICTIONARY_VERSION = "dictionary_version"
+        const val KEY_SUBSCRIPTIONS_SPLIT = "subscriptions_split_v1"
 
         /** Raise when the keyword dictionary changes, so past imports are categorised again. */
         const val DICTIONARY_VERSION = 2

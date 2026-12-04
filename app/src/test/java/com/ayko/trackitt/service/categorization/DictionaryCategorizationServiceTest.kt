@@ -146,6 +146,38 @@ class DictionaryCategorizationServiceTest {
     }
 
     @Test
+    fun subscriptions_have_their_own_category() = runBlocking {
+        val subscriptions = TransactionCategory.SUBSCRIPTIONS
+        assertEquals(subscriptions, service.categorize(merchant = "NETFLIX.COM"))
+        assertEquals(subscriptions, service.categorize(merchant = "APPLE.COM/BILL"))
+        assertEquals(subscriptions, service.categorize(merchant = "CLAUDE.AI SUBSCRIPTION"))
+        assertEquals(subscriptions, service.categorize(merchant = "MULTICHOICE GHANA", reference = "DStv renewal"))
+        assertEquals(subscriptions, service.categorize(merchant = "KOFI MENSAH", reference = "gym membership"))
+        assertEquals(subscriptions, service.purposeOf(reference = "youtube premium", note = null))
+    }
+
+    @Test
+    fun utilities_internet_and_charges_stay_bills() = runBlocking {
+        assertEquals(TransactionCategory.BILLS, service.categorize(merchant = "ECG POSTPAID"))
+        assertEquals(TransactionCategory.BILLS, service.purposeOf(reference = "router subscription", note = null))
+        assertEquals(TransactionCategory.BILLS, service.purposeOf(reference = "insurance premium", note = null))
+        assertEquals(TransactionCategory.BILLS, service.purposeOf(reference = "data bundle", note = null))
+    }
+
+    @Test
+    fun a_person_called_claude_is_not_a_subscription() = runBlocking {
+        assertEquals(TransactionCategory.OTHER, service.categorize(merchant = "CLAUDE ADJEI"))
+    }
+
+    @Test
+    fun keywords_alone_skip_remembered_categories() {
+        // "akua addo" is remembered as Food; the keywords alone say nothing about her.
+        assertEquals(null, service.keywordCategoryOf("AKUA ADDO", reference = null, note = null))
+        assertEquals(TransactionCategory.SUBSCRIPTIONS, service.keywordCategoryOf("AKUA ADDO", reference = "netflix", note = null))
+        assertEquals(TransactionCategory.SUBSCRIPTIONS, service.keywordCategoryOf("SPOTIFY AB", reference = null, note = null))
+    }
+
+    @Test
     fun keyword_files_load_without_a_keyword_in_two_categories() {
         assertTrue(PurposeKeywords.curated.size > 500)
         assertTrue(PurposeKeywords.generated.size > 5000)

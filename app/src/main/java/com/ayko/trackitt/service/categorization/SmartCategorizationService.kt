@@ -39,6 +39,9 @@ class SmartCategorizationService(
     /** The category the note or reference names, ignoring the merchant. Null when neither names one. */
     fun purposeOf(reference: String?, note: String?): TransactionCategory? = dictionary.purposeOf(reference, note)
 
+    fun keywordCategoryOf(merchant: String, reference: String?, note: String?): TransactionCategory? =
+        dictionary.keywordCategoryOf(merchant, reference, note)
+
     companion object {
         private const val TAG = "SmartCategorization"
     }
