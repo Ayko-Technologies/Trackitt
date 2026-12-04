@@ -31,9 +31,17 @@ Trackitt has no cloud-AI fallback, analytics SDK, or Trackitt-operated backend.
 
 ## Get the APK
 
-Download the latest preview APK from [GitHub Releases](https://github.com/Ayko-Technologies/trackitt/releases). Enable installation from your browser or file manager when Android prompts you, then open the downloaded APK.
+Download the latest APK from [GitHub Releases](https://github.com/Ayko-Technologies/trackitt/releases), then open it. When Android asks, allow your browser, file manager or WhatsApp to install apps.
 
-Preview releases are debug-signed while production release signing is being set up. They are installable, but they are not Google Play releases and should not be used for high-stakes financial decisions.
+Releases are signed with the permanent Trackitt key, so each one installs over the last and keeps your data. To check that an APK is the real one, compare its SHA-256 checksum with the one in the release notes, and its signing certificate with this SHA-256 fingerprint:
+
+```text
+19:2A:3C:27:D0:0C:78:D1:F7:4A:D3:6C:6A:09:EA:D5:AA:7A:34:95:AE:74:5D:7F:CD:BF:E3:5C:B7:4E:83:0B
+```
+
+On Android 15 and later, Android blocks SMS access for apps installed from a file. Trackitt shows the steps when that happens: open App info, tap ⋮ then **Allow restricted settings**, then turn on **Permissions > SMS**.
+
+Trackitt is not on Google Play and is early software; don't rely on it alone for high-stakes financial decisions.
 
 ## Privacy and permissions
 
@@ -71,7 +79,7 @@ For security-sensitive reports, follow [SECURITY.md](SECURITY.md) instead of ope
 
 ## Releases
 
-The release workflow builds and attaches a debug-signed APK for a `v*` tag. See [docs/RELEASING.md](docs/RELEASING.md) for the path to production signing.
+Pushing a `v*` tag builds an APK signed with the release key and drafts a GitHub release with its checksum. See [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License
 
