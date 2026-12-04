@@ -4,7 +4,7 @@ Status: proposal for discussion, December 2026. Nothing here is built yet, and n
 
 ## Summary
 
-Trackitt's edge is that it reads money SMS on the phone with **no internet permission at all**, and its generic parser reads message content rather than relying on per-sender templates. No other SMS money tracker can make the no-internet guarantee. The plan below keeps that promise and goes after the markets where SMS is still how people learn about their money.
+Trackitt's edge is that it reads money SMS on the phone and **your messages and money never leave it**, and its generic parser reads message content rather than relying on per-sender templates. Today (v0.2) it has no internet permission at all. The plan keeps that build as an **offline edition**. The main app gains limited, listed connections (exchange rates, local AI model downloads, a possible Pro tier), each shown in an **in-app network log**. It goes after the markets where SMS is still how people learn about their money.
 
 The recommendation, in order:
 
@@ -65,7 +65,7 @@ The closest comparable app we researched is open source (AGPL-3.0) and actively 
 
 Where Trackitt differs:
 
-- **No internet permission at all.** A guarantee anyone can verify; that app can't make it.
+- **Your money data never leaves the phone, and you can check.** Every connection Trackitt makes is listed and logged in the app, and an offline edition has no internet permission at all, a guarantee that app can't offer.
 - **Mobile money outside Kenya and India.** MTN MoMo and Airtel Money in other countries, Telecel, GhanaPay and AT Money are uncovered.
 - **Content-based parsing.** New banks work without an update.
 
@@ -162,7 +162,7 @@ Today a payment has no currency (`amount: Double`), an "account" is just the pro
 
 1. **Keep every amount in its own currency.** Never convert on import. The SMS said USD 200, so Trackitt stores USD 200.
 2. **Never add different currencies together silently.** A total is either per currency, or converted with a rate the user can see, marked "≈".
-3. **No internet, so no live rates.** Rates come from the user or from the user's own messages, never from a server.
+3. **Rates never need your data.** The main app can fetch public rates, asking only "USD to GHS on this date". The offline edition uses rates the user enters, imports from a file or that come from their own messages.
 4. **Cedis stay the default.** Existing data, Ghana users and the first-run experience don't change.
 
 ### Data model
@@ -192,7 +192,7 @@ Today a payment has no currency (`amount: Double`), an "account" is just the pro
 - **Budgets** count spending in their own currency. Other currencies count only when converted, and the budget says so.
 - **The year recap** uses the home currency, and lists foreign spending separately or converted with "≈".
 
-### Exchange rates without the internet
+### Exchange rates
 
 Rates come from three places, in this order of trust:
 
@@ -237,7 +237,7 @@ The first step folds into phase 1. The second is worth doing early, even before 
 
 ## People who won't share their SMS, and Google Play
 
-**Google Play has a real exception:** "SMS-based money management, for example apps that track and manage budget", covering READ_SMS and RECEIVE_SMS. It's granted case by case through the Permissions Declaration Form, which requires a video and takes up to several weeks. The policy also says money apps "may not exfiltrate or share non-financial or personal SMS history". **An app with no internet permission is the strongest possible answer to that.**
+**Google Play has a real exception:** "SMS-based money management, for example apps that track and manage budget", covering READ_SMS and RECEIVE_SMS. It's granted case by case through the Permissions Declaration Form, which requires a video and takes up to several weeks. The policy also says money apps "may not exfiltrate or share non-financial or personal SMS history". Trackitt's answer is strong: SMS is processed on the phone, nothing personal is ever sent, every connection is listed and visible in the network log, and an offline edition with no internet permission exists.
 
 Outcomes vary, but approval is clearly possible:
 - **A comparable app was approved.** Its Play build (the "standard" flavour) declares `READ_SMS` and `RECEIVE_SMS`, alongside internet, contacts, microphone and billing, with no separate SMS-free build for Play. So an app that tracks and budgets from SMS passed the declaration. We can't see how long its review took.
@@ -248,7 +248,7 @@ Trackitt asks for less than that app and can't send data anywhere, so its case s
 **Recommendation:**
 
 1. **Add product flavours now** (there are none): `full` (SMS) and `nosms`. It costs little and keeps options open.
-2. **Submit the full app to Play first**, with a clear video showing the no-internet manifest and on-device processing.
+2. **Submit the full app to Play first**, with a clear video showing on-device processing, the network log, and that no messages or money data are ever sent.
 3. **The no-SMS flavour is the fallback.** Without SMS, Trackitt is just another manual tracker in a crowded category. Give it two capture paths so it's still useful:
    - **Share to Trackitt:** a user shares one SMS or several from their messages app.
    - **Statement import.** An M-Pesa statement PDF is the most valuable target. It's feasible offline with PdfBox-Android, but table layout is fragile and the library was last updated in 2024; budget 3–4 weeks per format.
@@ -258,11 +258,11 @@ Trackitt asks for less than that app and can't send data anywhere, so its case s
 
 ## Email alerts
 
-Some banks are moving alerts from SMS to email, most clearly in Nigeria: SMS alert fees went up and, under the 2026 CBN framework, email alerts are reportedly free. Email can be a source, but only in ways that keep the no-internet promise.
+Some banks are moving alerts from SMS to email, most clearly in Nigeria: SMS alert fees went up and, under the 2026 CBN framework, email alerts are reportedly free. Email can be a source, but only in ways that keep messages and money data on the phone.
 
 | Approach | Works offline? | Verdict |
 |---|---|---|
-| Read the user's inbox (Gmail API, IMAP) | No. Needs internet, a Google sign-in, and Google's restricted-scope verification, which includes a paid third-party security assessment. | **No.** It breaks the core promise. |
+| Read the user's inbox (Gmail API, IMAP) | No. Needs internet, a Google sign-in, and Google's restricted-scope verification, which includes a paid third-party security assessment. | **No.** It would send a mailbox's worth of personal data through Google sign-in, against the core promise. |
 | **Share to Trackitt.** The user taps Share on an alert email in Gmail (or any mail app) and picks Trackitt. | Yes. The email text arrives through Android's share sheet. | **Yes.** It's the same feature as sharing SMS. |
 | **Open a statement attachment.** The user saves a PDF or CSV statement and opens it in Trackitt. | Yes | **Yes,** with the statement-import work below. |
 | Read notifications from mail and banking apps (`NotificationListenerService`) | Yes | **No for now.** Previews are usually cut off; it's another restricted permission for sideloaded installs on Android 15+; and Play needs a separate declaration. |
@@ -331,13 +331,13 @@ The shared parser is the 2–4 week part; the rest is most of the time.
 
 **The main technical risk is regex behaviour.** Android, the JVM used for tests, Kotlin/Native and Swift each use a different regex engine. Keep a golden test file generated on the JVM and replay it on iOS. A comparable app does this, and the approach is worth studying (not copying).
 
-**Mac app.** A macOS version is a separate, later question. Once a shared core exists, Compose Multiplatform desktop or a Mac Catalyst build of the iOS app are the likely routes. A Mac can't read phone SMS, so it would rely on statement import, or on syncing from the phone without the internet (a backup file).
+**Mac app.** A macOS version is a separate, later question. Once a shared core exists, Compose Multiplatform desktop or a Mac Catalyst build of the iOS app are the likely routes. A Mac can't read phone SMS, so it would rely on statement import, or on moving data from the phone without any server (a backup file).
 
 **Recommendation:** extract `:parser-core` now, since it helps Android anyway and is the shared base iOS would need. Start the iOS app once international Android use shows it's worth 3–4 months. If David wants an earlier signal, build a small proof of concept first (1–2 weeks): Shortcuts passes a message to an App Intent, the shared parser reads it, and the result shows in a single list screen.
 
 ## Protecting the name
 
-Copies are a real risk for an app people trust with their money. A fake "Trackitt" that does have internet access would be a perfect scam. On the App Store, several unrelated money apps share one common-word name, which nobody can protect. Apple bans copycat apps (guidelines 4.1 and 5.2) but mostly acts on complaints, and acts readily only on registered trademarks.
+Copies are a real risk for an app people trust with their money. A fake "Trackitt" that sends data to a server would be a perfect scam. On the App Store, several unrelated money apps share one common-word name, which nobody can protect. Apple bans copycat apps (guidelines 4.1 and 5.2) but mostly acts on complaints, and acts readily only on registered trademarks.
 
 - **Register "Trackitt" as a trademark in Ghana** with the Registrar-General's Department, and later in each country Trackitt expands to. "Trackitt" is distinctive, which makes it registrable and enforceable on both stores.
 - **Reserve the name on the stores early.**
@@ -348,17 +348,58 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
   - Keep one official download link.
 - **If a copy appears:** report it through Google Play's and Apple's IP complaint forms, citing the trademark. Warn users on the website and in the WhatsApp groups where Trackitt was shared.
 
+## Privacy promise, network use and the offline edition
+
+v0.2 has no internet permission at all, and every promise so far rests on that. To allow live exchange rates, downloadable on-device AI models and a possible Pro tier, the promise changes from "**Trackitt can't connect to anything**" to "**your messages and money never leave your phone, and you can check**". A build that can't connect stays available.
+
+### Two editions from the same code
+
+| | Main edition | Offline edition |
+|---|---|---|
+| Internet permission | Yes, for the listed connections only | **None.** Android blocks every connection |
+| Exchange rates | Fetched from a public rate source; also entered by hand or read from your SMS | Entered by hand, imported from a file, or read from your SMS |
+| On-device AI | Built-in (Gemini Nano where available), plus downloadable local models | Built-in only; models can be imported as a file |
+| Pro | Possible | Not available, or unlocked offline with a licence file |
+| Where | Google Play, GitHub | GitHub, F-Droid |
+
+Both editions read SMS, categorise, budget and back up exactly the same way. Releases publish both APKs with checksums. The offline one is named clearly, for example `Trackitt-0.3.0-offline.apk`.
+
+### Rules for every connection
+
+1. **Listed in public.** A table in the README and on the website names every host the main edition contacts, what it sends and why. Adding one is a reviewed change to that table.
+2. **Nothing personal is sent.** A rate request asks for currency codes and a date. A model download fetches a file. A Pro check sends only what the store requires. Never sent: SMS text, payees, amounts, balances, categories, phone numbers, or device or advertising IDs.
+3. **One network client.** All connections go through one small module with an allowlist of hosts, so a stray library can't quietly connect elsewhere. A build-time check fails if any other code or library uses the network.
+4. **No analytics, ads, crash reporting or tracking SDKs.** Never.
+5. **The core works with the network off.** Rates and models are nice to have. If a connection fails, nothing important breaks.
+
+### The network log
+
+- **Settings > Network log** lists every request the app made: time, host, purpose ("exchange rates", "model download", "Pro check"), size, and whether it succeeded.
+- It's kept on the phone for 30 days and can be cleared.
+- It's generated by the same network module that makes the requests, so it can't miss one.
+- A one-line summary on the privacy screen, such as "3 connections this month, all exchange rates", makes the promise visible without digging.
+
+### What this changes elsewhere
+
+- **v0.2 stays as it is.** Its release notes and README are true for it.
+- **The website** says "Your money never leaves your phone" for the main edition, and "No internet permission" only for the offline edition. Each download card names its edition.
+- **Google Play:** the Data safety form declares no data collected or shared. The SMS declaration leans on on-device processing and the network log.
+- **The release workflow** checks each edition's manifest. The offline APK must have no internet permission; the main APK's permissions must match an expected list.
+
+Effort: about 1–1.5 weeks for the second edition, the network module, the build check and the log screen.
+
 ## The basics for every new country
 
 - **Currency and number formatting** come from the region, not `Locale.US`. See "Multiple currencies".
 - **Translations:** move UI text into string resources first (it's all hard-coded today), then add languages as contributors appear. Swahili and French are the likely first pair.
-- **The privacy promise is unchanged.** No internet permission in any flavour, including the Play build. Exchange rates, if ever needed, are entered by hand or imported from a file.
-- **Free and open source.** Donations or sponsorship (GitHub Sponsors, Open Collective) can come later without changing the app. A paid tier would need a server and would break the promise, so it's out.
+- **The privacy promise travels with the app.** See "Privacy promise, network use and the offline edition".
+- **Free and open source.** The core stays free: reading SMS, categories, budgets, insights, backups. Donations or sponsorship (GitHub Sponsors, Open Collective) can come any time. A Pro tier is possible in the main app; see the privacy section for the rules it must follow.
 
 ## Phases
 
 | # | Phase | Effort | Notes |
 |---|---|---|---|
+| 1a | Editions and network log | 1–1.5 wks | Offline edition, single network module with allowlist, build check, network log screen, release workflow checks both APKs |
 | 1 | Groundwork | 3–4 wks | Currency columns, minor units, accounts table and migration, MoneyFormatter, region setting, region-qualified provider IDs, product flavours, start extracting strings |
 | 2 | Parser core | 3–4 wks | Start with the generic-parser experiment (1–2 days). Then the `:parser-core` module, parser interface and registry, `RegionPack`, Ghana as `gh`, fixture runner, redaction script, CONTRIBUTING guide |
 | 2b | Foreign currencies in Ghana | about 1 wk | Dollar/pound/euro account alerts, accounts per currency, two-amount card payments |
@@ -394,6 +435,7 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 4. iOS: wait for Android traction abroad, or build the 1–2 week proof of concept sooner?
 5. Should the Ghana trademark filing for "Trackitt" start now?
 6. Currencies: switch to whole minor units in the same migration (recommended)? And should foreign spending be counted in the home total by default, or only when the user turns it on (recommended)?
+7. What would Pro include, and when? It should never be needed for the core: reading SMS, categories, budgets, backups.
 
 ## Sources
 
