@@ -12,8 +12,9 @@ The recommendation, in order:
 2. **Generic before specific.** Extend the Ghana approach (find the amount, read the words around it) with per-country "region packs". First measure how far that gets on public example messages, and write exact parsers only where it falls short.
 3. **Kenya (M-Pesa) as the first new country**, then an MTN MoMo or Airtel Money country (Uganda or Zambia) or Bangladesh (bKash). Not Nigeria first: bank SMS there is declining, so email alerts matter more.
 4. **Apply for Google Play's SMS exception with the full app.** PennyWise, a similar app, is on Play with SMS access. Keep a no-SMS version as the fallback rather than the plan.
-5. **Add "Share to Trackitt"** for SMS and alert emails. It's a fallback for people who won't grant SMS access and for banks that only email.
-6. **iOS is feasible but comes later.** PennyWise already ships on iPhone through Shortcuts, and having a Mac removes the main blocker. It still can't import past messages and is a second app to build (10–16 weeks). Revisit once Android has traction abroad.
+5. **Support multiple currencies.** Keep every amount in its own currency, with totals per currency or converted by rates the user can see. This also fixes Ghana today: dollar-account alerts are currently dropped.
+6. **Add "Share to Trackitt"** for SMS and alert emails. It's a fallback for people who won't grant SMS access and for banks that only email.
+7. **iOS is feasible but comes later.** PennyWise already ships on iPhone through Shortcuts, and having a Mac removes the main blocker. It still can't import past messages and is a second app to build (10–16 weeks). Revisit once Android has traction abroad.
 
 About 4–5 months of one developer's time gets Kenya and one more market on a solid base.
 
@@ -147,6 +148,94 @@ Don't design a rule-file format up front. Build Kenya in Kotlin, then extract a 
 - **AI prompts** take the region and currency as parameters instead of saying "Ghana-based".
 - **Transfer matching** compares currency as well as amount, uses a currency-scaled tolerance, and gets network and bank words from the region pack.
 
+## Multiple currencies
+
+Multi-currency support isn't only for other countries. It's needed in Ghana today:
+
+- **Dollar, pound and euro (domiciliary) accounts.** The generic parser only recognises cedi amounts (`CURRENCY` matches GH₵, GHS, GHC and ¢), so a "USD 200.00 credited" alert finds no amount and is **silently dropped**.
+- **Card payments in another currency** (online shopping, subscriptions, travel), where the SMS can show both the foreign amount and the cedi amount charged.
+- **People with accounts in two countries**, such as Ghana and Nigeria, or diaspora with a UK account.
+- **Every new country's home currency.**
+
+Today a payment has no currency (`amount: Double`), an "account" is just the provider's display name (`source`), and budgets are plain numbers. Everything is assumed to be cedis.
+
+### Principles
+
+1. **Keep every amount in its own currency.** Never convert on import. The SMS said USD 200, so Trackitt stores USD 200.
+2. **Never add different currencies together silently.** A total is either per currency, or converted with a rate the user can see, marked "≈".
+3. **No internet, so no live rates.** Rates come from the user or from the user's own messages, never from a server.
+4. **Cedis stay the default.** Existing data, Ghana users and the first-run experience don't change.
+
+### Data model
+
+- **Payments and receipts get a `currency` column:** an ISO 4217 code (`GHS`, `USD`, `KES`). The migration defaults existing rows to `GHS`.
+- **Store amounts as whole minor units** (`Long` pesewas or cents) instead of `Double`, using each currency's ISO decimal places (2 for GHS, USD and KES; 0 for UGX). This avoids rounding drift in totals. It touches every amount, so it belongs in the same migration as the currency column rather than a second one later.
+- **Foreign card payments keep both amounts.** The amount and currency are what left the account. `originalAmount` and `originalCurrency` hold the foreign price shown in the SMS. The fee stays in the account's currency.
+- **A real `accounts` table:** id, region-qualified provider key, display name, currency, and the last digits of the account number when the SMS gives them. A cedi account and a dollar account at the same bank become two accounts, which today's `source` string can't express. Balances, own-transfer matching and the balance strip work per account.
+- **A home currency setting.** It defaults from the region (GHS in Ghana) and is the currency for totals, budgets and the recap.
+- **An `exchange_rates` table:** date, from, to, rate, and where it came from (entered, from a card payment, from a transfer).
+- **Budgets get a currency**, defaulting to the home currency.
+
+### Reading currencies from SMS
+
+- **Region packs list their currency words and symbols**, and the parser also always knows the common ones. Examples:
+  - US$, USD and $;
+  - £ and GBP, € and EUR;
+  - KSh and KES, ₦ and NGN, UGX, TSh, Tk and ৳, Rs and ₹.
+- **Ambiguous symbols use the region.** `$` is USD unless the region says otherwise; `Rs` is INR in India and PKR in Pakistan.
+- **When an SMS shows two amounts** (for example "USD 20.00 … GHS 312.40"), the account's currency decides which is the amount and which is the original. The pair also gives an exchange rate for free.
+- **An amount in an unfamiliar currency is never dropped.** It becomes a payment that needs checking, so the user can confirm the currency.
+
+### Totals, budgets and the recap
+
+- **Home shows the home-currency total**, as now. If there's spending in other currencies, a line under it shows those separately, for example "Also US$120 this month".
+- **Optional conversion.** With a rate for that month, foreign spending can be counted in the home total, marked "≈". It's off until the user turns it on.
+- **Budgets** count spending in their own currency. Other currencies count only when converted, and the budget says so.
+- **The year recap** uses the home currency, and lists foreign spending separately or converted with "≈".
+
+### Exchange rates without the internet
+
+Rates come from three places, in this order of trust:
+
+1. **Entered by the user.** "1 USD = 15.20 GHS this month", from a Rates screen in Settings.
+2. **From card payments** that show both currencies.
+3. **From the user's own transfers** between a dollar and a cedi account. The two amounts give the rate the bank actually used.
+
+A rate applies to its month. Converted figures always show "≈" and which rate was used.
+
+### Own transfers across currencies
+
+Moving money from a cedi account to a dollar account is an own transfer, but the amounts differ.
+
+- **Pairing rule.** The matcher pairs a debit and a credit in different currencies when they're within the time window, name each other or share a reference, and the implied rate is close to a known rate.
+- **Learning the rate.** The pair's rate is saved for that month.
+
+### Formatting
+
+- **One `MoneyFormatter(currency, locale)`** replaces the 37 hard-coded `GH₵`/`₵` strings and the `Locale.US` formatting. It handles the symbol, decimal places, grouping (including Indian lakh grouping) and chart short forms (k, M).
+- **Ambiguous symbols:** the code is shown when the symbol could mislead, for example "US$" in Ghana rather than a bare "$".
+
+### Backups and migration
+
+- **Backups.** The backup file carries currencies. A backup from an older version restores as all-GHS.
+- **Migration** (database version 9):
+  - add the currency columns, defaulting to GHS;
+  - convert amounts to minor units;
+  - create the accounts table from the existing distinct `source` values, all GHS;
+  - create the exchange-rate table.
+
+  Test it on a copy of a real database on an emulator before any phone gets it, and save a backup first.
+
+### Effort
+
+| Step | Effort | What users see |
+|---|---|---|
+| Schema, minor units, accounts table, MoneyFormatter | 1–1.5 wks | Nothing changes; everything is still cedis |
+| Read foreign-currency SMS, accounts per currency, two-amount card payments | about 1 wk | Dollar accounts and foreign card payments appear in Ghana |
+| Home currency, per-currency totals, Rates screen, conversion, budgets, recap | 1.5–2 wks | Foreign spending is visible and optionally counted |
+
+The first step folds into phase 1. The second is worth doing early, even before any new country, because it fixes dropped dollar-account alerts in Ghana.
+
 ## People who won't share their SMS, and Google Play
 
 **Google Play has a real exception:** "SMS-based money management, for example apps that track and manage budget", covering READ_SMS and RECEIVE_SMS. It's granted case by case through the Permissions Declaration Form, which requires a video and takes up to several weeks. The policy also says money apps "may not exfiltrate or share non-financial or personal SMS history". **An app with no internet permission is the strongest possible answer to that.**
@@ -246,7 +335,7 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 
 ## The basics for every new country
 
-- **Currency and number formatting** come from the region, not `Locale.US`.
+- **Currency and number formatting** come from the region, not `Locale.US`. See "Multiple currencies".
 - **Translations:** move UI text into string resources first (it's all hard-coded today), then add languages as contributors appear. Swahili and French are the likely first pair.
 - **The privacy promise is unchanged.** No internet permission in any flavour, including the Play build. Exchange rates, if ever needed, are entered by hand or imported from a file.
 - **Free and open source.** Donations or sponsorship (GitHub Sponsors, Open Collective) can come later without changing the app. A paid tier would need a server and would break the promise, so it's out.
@@ -255,10 +344,12 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 
 | # | Phase | Effort | Notes |
 |---|---|---|---|
-| 1 | Groundwork | 3–4 wks | Currency column and migration, MoneyFormatter, region setting, region-qualified provider IDs, product flavours, start extracting strings |
+| 1 | Groundwork | 3–4 wks | Currency columns, minor units, accounts table and migration, MoneyFormatter, region setting, region-qualified provider IDs, product flavours, start extracting strings |
 | 2 | Parser core | 3–4 wks | Start with the generic-parser experiment (1–2 days). Then the `:parser-core` module, parser interface and registry, `RegionPack`, Ghana as `gh`, fixture runner, redaction script, CONTRIBUTING guide |
+| 2b | Foreign currencies in Ghana | about 1 wk | Dollar/pound/euro account alerts, accounts per currency, two-amount card payments |
 | 3 | Play submission | ~1 wk, then review | Runs in parallel with phase 2 |
 | 4 | Kenya | 2–3 wks + testers | M-Pesa rules, masked counterparties, dedupe on transaction code, KES pack, Kenyan keywords and merchants |
+| 4b | Totals and rates | 1.5–2 wks | Home currency, per-currency totals, Rates screen, optional conversion, budgets and recap |
 | 5 | Categories everywhere | 1–2 wks | Unicode matching, per-region keyword files, regional labels, region-aware prompts |
 | 6 | Second market | 2–3 wks each | Uganda or Zambia (MoMo/Airtel), or Bangladesh; then Tanzania |
 | 7 | Rule-file format | 3–5 wks | Extracted from what the real regions share |
@@ -272,7 +363,7 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 1. Play rejection, or inconsistent reviews.
 2. Getting real message formats for Airtel, MTN outside Ghana, and JazzCash/Easypaisa without handling anyone's data. This depends on local testers and the redaction tool.
 3. Format changes: M-Pesa masking and Jumbe duplicates.
-4. The currency migration and the provider-ID change to `source`: both touch stored data, so back up and migrate carefully.
+4. The currency and minor-unit migration, the new accounts table and the provider-ID change to `source` all touch stored data, so back up and migrate carefully.
 5. One sender ID or brand spanning countries (M-Pesa Kenya and Tanzania; MTN, Airtel and banks in several countries).
 6. Maintenance load for one developer across many countries.
 7. Android developer verification for sideloaded apps from 2027.
@@ -286,6 +377,7 @@ Copies are a real risk for an app people trust with their money. A fake "Trackit
 3. Should phases 1–2 start after the 23 December launch settles?
 4. iOS: wait for Android traction abroad, or build the 1–2 week proof of concept sooner?
 5. Should the Ghana trademark filing for "Trackitt" start now?
+6. Currencies: switch to whole minor units in the same migration (recommended)? And should foreign spending be counted in the home total by default, or only when the user turns it on (recommended)?
 
 ## Sources
 
