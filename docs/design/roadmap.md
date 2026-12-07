@@ -571,10 +571,12 @@ The website is the link people share and the page search engines find. Its job i
    | `/privacy`, `/verify` (check your download), `/install`, `/faq`, `/releases` | Everyone | Shared pages. Country routes link to them and add local notes where needed |
    | `/ke`, `/ug`, `/ng`… | Later | Added as each region pack ships |
 
-4. **Getting Ghana visitors to `/gh`, without tracking them:**
-   - **No IP lookup.** IP geolocation would mean a third-party service or a server, against the site's own no-tracking rule.
-   - **Use the browser itself.** If its language or time zone suggests Ghana (`en-GH`, `Africa/Accra`), show a small "In Ghana? See Trackitt for Ghana" bar linking to `/gh`, and remember the choice in the browser.
-   - **No automatic redirect.** It confuses search engines and people abroad who want the main page.
+4. **Sending visitors to their country's page automatically (decided 7 December):**
+   - **Country from the IP address, at the edge.** Vercel adds the visitor's country to each request (the `x-vercel-ip-country` header). Middleware reads it; there's no outside lookup service, and the site doesn't store or log the IP or the country.
+   - **Only the first visit to `/` is redirected** (a temporary 307 to `/gh` for Ghana). Other pages are never redirected, and visitors with no known country stay on `/`.
+   - **Always a way back.** Every country page links to the others ("Not in Ghana? Main site", "In Ghana? Ghana page"). Those links add `?region=` so the visitor isn't bounced back, without needing a cookie.
+   - **Search engines aren't redirected.** Known crawlers get `/` as is, and hreflang with `x-default` stays on every page, so each route is indexed on its own.
+   - **Said plainly on the privacy page:** the country, worked out from the IP address when the page loads, only picks the page.
    - **Links shared in Ghana point straight to `/gh`:** the 23 December WhatsApp groups and the X post.
 5. **Honest about coverage.** The home page says which countries Trackitt reads SMS from today (Ghana), what's coming, and offers "Request your country". This links to the same request flow as "Request your bank", so international visitors know where they stand before installing.
 6. **Pages:** each has a version or local notes per route where needed:
@@ -776,7 +778,7 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Page designs in Paper: international home and `/gh` (Website)
 - [ ] Decide the domain and hosting (Website)
 - [ ] Build the site: `/`, `/gh`, privacy, check your download, install guide, FAQ, release notes (Website)
-- [ ] "In Ghana?" bar using browser language and time zone; no IP lookup or redirect (Website)
+- [ ] Country routing from the IP address at the Vercel edge, with a way back on every page (Website)
 - [ ] "Supported countries" and "Request your country" on the home page (Website)
 - [ ] SEO per route: titles, hreflang and x-default, structured data, sitemap, a share image per route (Website)
 - [ ] Monthly international article, weekly `/gh` article, and the Search Console routine (Website)
