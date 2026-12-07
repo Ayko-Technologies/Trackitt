@@ -571,12 +571,13 @@ The website is the link people share and the page search engines find. Its job i
    | `/privacy`, `/verify` (check your download), `/install`, `/faq`, `/releases` | Everyone | Shared pages. Country routes link to them and add local notes where needed |
    | `/ke`, `/ug`, `/ng`… | Later | Added as each region pack ships |
 
-4. **Sending visitors to their country's page automatically (decided 7 December):**
-   - **Country from the IP address, at the edge.** Vercel adds the visitor's country to each request (the `x-vercel-ip-country` header). Middleware reads it; there's no outside lookup service, and the site doesn't store or log the IP or the country.
-   - **Only the first visit to `/` is redirected** (a temporary 307 to `/gh` for Ghana). Other pages are never redirected, and visitors with no known country stay on `/`.
-   - **Always a way back.** Every country page links to the others ("Not in Ghana? Main site", "In Ghana? Ghana page"). Those links add `?region=` so the visitor isn't bounced back, without needing a cookie.
-   - **Search engines aren't redirected.** Known crawlers get `/` as is, and hreflang with `x-default` stays on every page, so each route is indexed on its own.
-   - **Said plainly on the privacy page:** the country, worked out from the IP address when the page loads, only picks the page.
+4. **Sending visitors to their country's page automatically (decided 7 December), the way Netflix does it:**
+   - **Visitors in Ghana land on `/gh`; everyone else stays on `/`.** The country comes from the visitor's IP address, which Vercel adds to each request at its edge (`x-vercel-ip-country`). No outside lookup service, and the site doesn't store or log it.
+   - **A country picker in the footer**, as on Netflix, Apple and Airbnb, for anyone placed in the wrong country. Choosing a country sets one small cookie so the choice sticks. It's the only cookie on the site, and only for people who change country.
+   - **Accurate enough at country level, never finer.** Providers report over 99% country accuracy, and a study of African mobile networks found under 1% of lookups in the wrong country, even though most were over 100 km off within the country. So route by country only, never by city. Known misses: VPNs, travellers, and Opera Mini's data-saving proxy.
+   - **Search engines.** Google crawls from several countries and treats each crawler like a visitor from there, so crawlers get no special handling. Each page carries hreflang (`en`, `en-GH`) and `x-default` pointing at `/`.
+   - **No caching mix-ups.** The redirect is decided per request and never cached, so one visitor's country can't be served to another.
+   - **Test before launch** on a preview deployment (Vercel only sets the header when deployed): MTN, Telecel and AT mobile data, home broadband, Opera Mini, and a VPN.
    - **Links shared in Ghana point straight to `/gh`:** the 23 December WhatsApp groups and the X post.
 5. **Honest about coverage.** The home page says which countries Trackitt reads SMS from today (Ghana), what's coming, and offers "Request your country". This links to the same request flow as "Request your bank", so international visitors know where they stand before installing.
 6. **Pages:** each has a version or local notes per route where needed:
@@ -778,7 +779,7 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Page designs in Paper: international home and `/gh` (Website)
 - [ ] Decide the domain and hosting (Website)
 - [ ] Build the site: `/`, `/gh`, privacy, check your download, install guide, FAQ, release notes (Website)
-- [ ] Country routing from the IP address at the Vercel edge, with a way back on every page (Website)
+- [ ] Country routing from the IP address at the Vercel edge, plus a footer country picker (Website)
 - [ ] "Supported countries" and "Request your country" on the home page (Website)
 - [ ] SEO per route: titles, hreflang and x-default, structured data, sitemap, a share image per route (Website)
 - [ ] Monthly international article, weekly `/gh` article, and the Search Console routine (Website)
