@@ -46,6 +46,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,6 +88,7 @@ import com.ayko.trackitt.service.budget.BudgetEstimateOrigin
 import com.ayko.trackitt.service.budget.BudgetPlanParser
 import com.ayko.trackitt.service.budget.BudgetPlanLine
 import com.ayko.trackitt.service.budget.groupBudgetLines
+import com.ayko.trackitt.service.budget.previewBudgetImport
 import com.ayko.trackitt.ui.component.CookieIcon
 import com.ayko.trackitt.ui.theme.FrauncesFamily
 import com.ayko.trackitt.ui.theme.TrackittBodyFamily
@@ -119,6 +125,7 @@ fun BudgetScreen(
 
     var showAddDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val showIncome = remember { displayPrefs.getBoolean("show_income", true) }
@@ -184,6 +191,7 @@ fun BudgetScreen(
                 Icon(Icons.Filled.Add, contentDescription = "Add budget")
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.surface,
     ) { innerPadding ->
         LazyColumn(
@@ -355,7 +363,17 @@ fun BudgetScreen(
                     }
 
                     IconButton(
-                        onClick = { scope.launch { db.budgetDao().delete(budget.id) } },
+                        onClick = {
+                            scope.launch {
+                                db.budgetDao().delete(budget.id)
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Deleted ${cat?.label ?: budget.category} budget",
+                                    actionLabel = "Undo",
+                                    duration = SnackbarDuration.Long,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) db.budgetDao().upsert(budget)
+                            }
+                        },
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -383,19 +401,18 @@ fun BudgetScreen(
     if (showImportDialog) {
         ImportBudgetPlanDialog(
             parser = planParser,
+            existingBudgets = budgets,
             onDismiss = { showImportDialog = false },
-            onImport = { groupedBudgets ->
+            onImport = { groupedBudgets, removeOthers ->
                 scope.launch {
-                    groupedBudgets.forEach { (category, amount) ->
-                        val existing = db.budgetDao().getByCategory(category.name)
-                        db.budgetDao().upsert(
-                            BudgetEntity(
-                                id = existing?.id ?: 0,
-                                category = category.name,
-                                amount = amount,
-                            )
-                        )
-                    }
+                    val before = db.budgetDao().getAllNow()
+                    db.budgetDao().importPlan(groupedBudgets.map { (category, amount) -> category.name to amount }, removeOthers)
+                    val result = snackbarHostState.showSnackbar(
+                        message = "Budgets updated from your plan",
+                        actionLabel = "Undo",
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) db.budgetDao().replaceAll(before)
                 }
                 showImportDialog = false
             },
@@ -572,8 +589,9 @@ private fun AddBudgetDialog(
 @Composable
 private fun ImportBudgetPlanDialog(
     parser: BudgetPlanParser,
+    existingBudgets: List<BudgetEntity>,
     onDismiss: () -> Unit,
-    onImport: (List<Pair<TransactionCategory, Double>>) -> Unit,
+    onImport: (List<Pair<TransactionCategory, Double>>, removeOthers: Boolean) -> Unit,
 ) {
     var planText by remember { mutableStateOf("") }
     var categoryPickerIndex by remember { mutableStateOf<Int?>(null) }
@@ -585,13 +603,16 @@ private fun ImportBudgetPlanDialog(
         line.copy(category = selectedCategories.getOrElse(index) { line.category })
     }
     val groupedBudgets = groupBudgetLines(reviewedLines)
+    val preview = previewBudgetImport(existingBudgets, groupedBudgets)
+    // A pasted plan is meant to be the whole month, so replacing is the default.
+    var removeOthers by remember { mutableStateOf(true) }
 
     BudgetDialogScaffold(
         title = "Paste budget plan",
         onDismiss = onDismiss,
         confirmButton = {
             Button(
-                onClick = { onImport(groupedBudgets) },
+                onClick = { onImport(groupedBudgets, removeOthers && preview.notInPlan.isNotEmpty()) },
                 enabled = groupedBudgets.isNotEmpty(),
             ) { Text("Import") }
         },
@@ -719,7 +740,7 @@ private fun ImportBudgetPlanDialog(
             if (groupedBudgets.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "Will create",
+                    "After import · GH₵${String.format(Locale.US, "%.0f", preview.totalAfter(removeOthers))} a month",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -738,10 +759,17 @@ private fun ImportBudgetPlanDialog(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        groupedBudgets.forEach { (category, amount) ->
+                        preview.rows.forEach { row ->
+                            val category = row.category
+                            val amount = row.amount
                             val groupedLabels = reviewedLines
                                 .filter { it.category == category }
                                 .joinToString(", ") { it.label }
+                            val change = when (val previous = row.previousAmount) {
+                                null -> "New"
+                                amount -> "No change"
+                                else -> "Was GH₵${String.format(Locale.US, "%.0f", previous)}"
+                            }
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -774,7 +802,7 @@ private fun ImportBudgetPlanDialog(
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Text(
-                                        "Includes: $groupedLabels",
+                                        "$change · Includes: $groupedLabels",
                                         fontFamily = TrackittBodyFamily,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -789,6 +817,42 @@ private fun ImportBudgetPlanDialog(
                             }
                         }
                     }
+                }
+            }
+
+            if (groupedBudgets.isNotEmpty() && preview.notInPlan.isNotEmpty()) {
+                val leftOut = preview.notInPlan.joinToString(", ") { budget ->
+                    val label = runCatching { TransactionCategory.valueOf(budget.category).label }.getOrDefault(budget.category)
+                    "$label GH₵${String.format(Locale.US, "%.0f", budget.amount)}"
+                }
+                val count = preview.notInPlan.size
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable { removeOthers = !removeOthers }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (count == 1) "Remove 1 budget not in this plan" else "Remove $count budgets not in this plan",
+                            fontFamily = TrackittBodyFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            if (removeOthers) leftOut else "Keeping: $leftOut",
+                            fontFamily = TrackittBodyFamily,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Switch(checked = removeOthers, onCheckedChange = { removeOthers = it })
                 }
             }
 

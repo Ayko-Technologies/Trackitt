@@ -79,6 +79,13 @@ class BudgetPlanParser {
                 "claude", "chat gpt", "chatgpt", "netflix", "spotify", "dstv", "gotv", "showmax", "youtube",
                 "icloud", "subscription", "subscriptions",
             ) -> TransactionCategory.SUBSCRIPTIONS
+            // Before BILLS and ELECTRONICS, so "data bundle" and "phone credit" aren't read as a bill or a phone.
+            normalized.containsAnyWord(
+                "airtime", "data", "bundle", "bundles", "phone credit", "call credit", "top up", "topup",
+            ) -> TransactionCategory.AIRTIME
+            normalized.containsAnyWord(
+                "beauty", "barber", "barbering", "salon", "hair", "haircut", "hairdresser", "nails", "makeup", "make up",
+            ) -> TransactionCategory.BEAUTY
             normalized.containsAny("electricity", "fiber", "fibre", "internet", "wifi", "light", "ecg") -> TransactionCategory.BILLS
             normalized.containsAny("grocries", "groceries", "grocery", "market") -> TransactionCategory.GROCERIES
             normalized.containsAny("pure water", "snacks", "snack") -> TransactionCategory.SNACKS
@@ -116,5 +123,10 @@ class BudgetPlanParser {
 
     private fun String.containsAny(vararg keywords: String): Boolean {
         return keywords.any { contains(it) }
+    }
+
+    /** Whole words only, so "hair" doesn't match "chair" and "data" doesn't match "update". */
+    private fun String.containsAnyWord(vararg keywords: String): Boolean {
+        return keywords.any { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(this) }
     }
 }
