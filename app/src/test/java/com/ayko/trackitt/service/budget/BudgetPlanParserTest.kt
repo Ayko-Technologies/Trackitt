@@ -62,4 +62,25 @@ class BudgetPlanParserTest {
         assertEquals(1, result.parsedLines.size)
         assertEquals(2, result.invalidLines.size)
     }
+
+    @Test
+    fun maps_airtime_and_beauty_lines_by_whole_word() {
+        val categories = parser.parse(
+            """
+            Data bundle ~ 50
+            Phone credit ~ 20
+            Barber ~ 40
+            Hair ~ 60
+            Chair ~ 300
+            Phone ~ 2000
+            """.trimIndent()
+        ).parsedLines.associate { it.label to it.category }
+
+        assertEquals(TransactionCategory.AIRTIME, categories["Data bundle"])
+        assertEquals(TransactionCategory.AIRTIME, categories["Phone credit"])
+        assertEquals(TransactionCategory.BEAUTY, categories["Barber"])
+        assertEquals(TransactionCategory.BEAUTY, categories["Hair"])
+        assertEquals(TransactionCategory.OTHER, categories["Chair"])
+        assertEquals(TransactionCategory.ELECTRONICS, categories["Phone"])
+    }
 }
