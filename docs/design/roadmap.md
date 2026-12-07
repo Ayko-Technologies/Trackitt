@@ -571,10 +571,13 @@ The website is the link people share and the page search engines find. Its job i
    | `/privacy`, `/verify` (check your download), `/install`, `/faq`, `/releases` | Everyone | Shared pages. Country routes link to them and add local notes where needed |
    | `/ke`, `/ug`, `/ng`… | Later | Added as each region pack ships |
 
-4. **Getting Ghana visitors to `/gh`, without tracking them:**
-   - **No IP lookup.** IP geolocation would mean a third-party service or a server, against the site's own no-tracking rule.
-   - **Use the browser itself.** If its language or time zone suggests Ghana (`en-GH`, `Africa/Accra`), show a small "In Ghana? See Trackitt for Ghana" bar linking to `/gh`, and remember the choice in the browser.
-   - **No automatic redirect.** It confuses search engines and people abroad who want the main page.
+4. **Sending visitors to their country's page automatically (decided 7 December), the way Netflix does it:**
+   - **Visitors in Ghana land on `/gh`; everyone else stays on `/`.** The country comes from the visitor's IP address, which Vercel adds to each request at its edge (`x-vercel-ip-country`). No outside lookup service, and the site doesn't store or log it.
+   - **A country picker in the footer**, as on Netflix, Apple and Airbnb, for anyone placed in the wrong country. No cookie: the site only redirects visitors arriving from outside (a typed address, a shared link, a search result). A click from one of the site's own pages, such as the picker, is never redirected, because the browser reports it came from the same site. The choice isn't remembered between visits, which is fine because `/gh` has everything `/` has. The site keeps saying "no cookies", truthfully.
+   - **Accurate enough at country level, never finer.** Providers report over 99% country accuracy, and a study of African mobile networks found under 1% of lookups in the wrong country, even though most were over 100 km off within the country. So route by country only, never by city. Known misses: VPNs, travellers, and Opera Mini's data-saving proxy.
+   - **Search engines.** Google crawls from several countries and treats each crawler like a visitor from there, so crawlers get no special handling. Each page carries hreflang (`en`, `en-GH`) and `x-default` pointing at `/`.
+   - **No caching mix-ups.** The redirect is decided per request and never cached, so one visitor's country can't be served to another.
+   - **Test before launch** on a preview deployment (Vercel only sets the header when deployed): MTN, Telecel and AT mobile data, home broadband, Opera Mini, and a VPN.
    - **Links shared in Ghana point straight to `/gh`:** the 23 December WhatsApp groups and the X post.
 5. **Honest about coverage.** The home page says which countries Trackitt reads SMS from today (Ghana), what's coming, and offers "Request your country". This links to the same request flow as "Request your bank", so international visitors know where they stand before installing.
 6. **Pages:** each has a version or local notes per route where needed:
@@ -776,7 +779,7 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Page designs in Paper: international home and `/gh` (Website)
 - [ ] Decide the domain and hosting (Website)
 - [ ] Build the site: `/`, `/gh`, privacy, check your download, install guide, FAQ, release notes (Website)
-- [ ] "In Ghana?" bar using browser language and time zone; no IP lookup or redirect (Website)
+- [ ] Country routing from the IP address at the Vercel edge, plus a cookie-free footer country picker (Website)
 - [ ] "Supported countries" and "Request your country" on the home page (Website)
 - [ ] SEO per route: titles, hreflang and x-default, structured data, sitemap, a share image per route (Website)
 - [ ] Monthly international article, weekly `/gh` article, and the Search Console routine (Website)
