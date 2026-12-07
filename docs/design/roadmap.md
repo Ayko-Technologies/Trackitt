@@ -662,7 +662,7 @@ The website is the link people share and the page search engines find. Its job i
 
 ## Decisions
 
-1. Is Kenya first, then Uganda/Zambia or Bangladesh, the right order? Or is there a market with ready contributors (friends, church network, diaspora)?
+1. Is Kenya first, then Uganda/Zambia or Bangladesh, the right order? Or is there a market with ready contributors (friends, community groups, diaspora)?
 2. Should the full SMS app go to Play, with the no-SMS flavour only as a fallback?
 3. Should phases 1–2 start after the 23 December launch settles?
 4. iOS: wait for Android traction abroad, or build the 1–2 week proof of concept sooner?
