@@ -1,0 +1,27 @@
+---
+interface Props { label: string; spent: string; of: string; left: string; headsUp?: string }
+const { label, spent, of, left, headsUp } = Astro.props;
+---
+<div class="stack">
+  {headsUp && <p class="note">{headsUp}</p>}
+  <div class="ui-card card">
+    <p class="label">{label}</p>
+    <p class="row"><span class="amount big">{spent}</span><span class="of">{of}</span></p>
+    <div class="bar" role="img" aria-label="71% of the budget used"><span></span></div>
+    <p class="chips"><span class="chip leaf">{left}</span><span class="chip">12 days to go</span></p>
+  </div>
+</div>
+<style>
+  .stack { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(340px, 100%); }
+  .note { align-self: flex-end; padding: 10px 16px; border-radius: 14px; background: var(--color-ink); color: var(--color-on-ink); font-size: 14px; font-weight: 600; }
+  .card { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+  .label { font-size: 13px; color: var(--color-ink-quiet); }
+  .row { display: flex; align-items: baseline; gap: 8px; }
+  .big { font-size: clamp(44px, 5vw, 56px); line-height: 1; }
+  .of { font-size: 15px; color: var(--color-ink-quiet); }
+  .bar { height: 8px; border-radius: 4px; background: var(--color-surface-strong); overflow: hidden; }
+  .bar span { display: block; width: 71%; height: 100%; border-radius: 4px; background: var(--color-green); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { padding: 5px 10px; border-radius: 999px; background: var(--color-surface-sunk); font-size: 13px; font-weight: 600; color: var(--color-ink-muted); }
+  .chip.leaf { background: var(--color-leaf); color: var(--color-on-leaf); }
+</style>

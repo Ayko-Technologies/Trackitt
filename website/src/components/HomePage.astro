@@ -1,0 +1,638 @@
+---
+// The home page, shared by "/" (international) and "/gh" (Ghana). Copy differs per region.
+import Base from '../layouts/Base.astro';
+import Cookie from './Cookie.astro';
+import FaqList from './FaqList.astro';
+import BudgetCard from './mocks/BudgetCard.astro';
+import SmsSorted from './mocks/SmsSorted.astro';
+import RecapCard from './mocks/RecapCard.astro';
+import TransfersCard from './mocks/TransfersCard.astro';
+import DownloadMini from './mocks/DownloadMini.astro';
+import PermissionDialog from './mocks/PermissionDialog.astro';
+import MonthMini from './mocks/MonthMini.astro';
+import { homeCopy, type Region } from '../data/regions';
+import { faqs } from '../data/faq';
+import { release } from '../data/release';
+
+interface Props {
+  region: Region;
+}
+const c = homeCopy[Astro.props.region];
+const homeFaqs = ['safe', 'countries', 'cost', 'play', 'iphone'].map((id) => faqs.find((f) => f.id === id)!);
+---
+
+<Base
+  title={c.title}
+  description={c.description}
+  path={c.path}
+  lang={c.lang}
+  homeAlternates
+  ogImage={Astro.props.region === 'gh' ? '/og-gh.png' : '/og.png'}
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-text">
+      <p class="badge"><span class="badge-dot"></span>{c.badge}</p>
+      <h1 id="hero-title" class="display display-xl">{c.headline[0]}<br />{c.headline[1]}</h1>
+      <p class="lede hero-lede">{c.lede}</p>
+      <div class="hero-cta">
+        <a class="button" href={release.page}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
+            ><path
+              d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"></path></svg
+          >
+          Download for Android
+        </a>
+        <p class="meta">Version {release.version} · {release.size} · {release.minAndroid} or newer</p>
+      </div>
+    </div>
+    <div class="wrap stage" data-stage>
+      <div class="stage-cookie">
+        <Cookie id="hero-cookie" mood="calm" size={320} animated class="hero-cookie" />
+        <span class="stage-shadow" aria-hidden="true"></span>
+      </div>
+      <ul class="moments" aria-label="Examples of what Trackitt tells you">
+        {
+          c.moments.map((m, i) => (
+            <li class={`moment m${i + 1}`} style={`--delay:${300 + i * 220}ms`}>
+              <span class="moment-dot" style={`background:${m.dot}`} />
+              <span>
+                <span class="moment-label">{m.label}</span>
+                <span class="moment-text">{m.text}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <div class="coverage">
+    <div class="wrap coverage-row">
+      <p>{c.coverage}</p>
+      <a class="text-link" href={c.coverageLink.href}>{c.coverageLink.label} →</a>
+    </div>
+  </div>
+
+  <section class="section wrap" aria-labelledby="does-title">
+    <div class="section-head">
+      <p class="badge badge-sunk">What it does</p>
+      <h2 id="does-title" class="display display-m">Your month, sorted while you get on with it.</h2>
+      <p class="lede">Trackitt only reads messages from banks and wallets. Messages from people are skipped.</p>
+    </div>
+    <div class="grid-2">
+      <figure>
+        <div class="glow glow-leaf panel">
+          <BudgetCard {...c.budget} />
+        </div>
+        <figcaption class="caption">
+          <h3>Budgets that keep up</h3>
+          <p>Set an amount per category, or paste a rough plan. A heads-up comes before you run out.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <div class="glow glow-aqua panel"><SmsSorted {...c.sms} /></div>
+        <figcaption class="caption">
+          <h3>Every payment, sorted</h3>
+          <p>{c.sortedCaption}</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <div class="glow glow-honey panel"><RecapCard /></div>
+        <figcaption class="caption">
+          <h3>Your year, told as a story</h3>
+          <p>Each December: your biggest category, your biggest month, and a card you can share.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <div class="glow glow-peach panel"><TransfersCard to={c.transferTo} /></div>
+        <figcaption class="caption">
+          <h3>Moving your own money isn't spending</h3>
+          <p>{c.transferCaption}</p>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section wrap" aria-labelledby="how-title">
+    <div class="section-head">
+      <p class="badge badge-sunk">How it works</p>
+      <h2 id="how-title" class="display display-m">Set up in two minutes.</h2>
+      <p class="lede">No account, no bank login, no spreadsheet.</p>
+    </div>
+    <ol class="grid-3">
+      <li>
+        <div class="glow glow-lavender panel short"><DownloadMini /></div>
+        <div class="caption">
+          <span class="caption-step">01</span>
+          <h3>Download and install</h3>
+          <p>The <a class="text-link" href="/install">install guide</a> shows every screen Android asks about.</p>
+        </div>
+      </li>
+      <li>
+        <div class="glow glow-leaf panel short"><PermissionDialog /></div>
+        <div class="caption">
+          <span class="caption-step">02</span>
+          <h3>Allow SMS access</h3>
+          <p>Trackitt reads the last six months of payment messages in about a minute.</p>
+        </div>
+      </li>
+      <li>
+        <div class="glow glow-honey panel short"><MonthMini /></div>
+        <div class="caption">
+          <span class="caption-step">03</span>
+          <h3>See your month</h3>
+          <p>New payments appear as the SMS arrive. Nothing to type.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="wrap privacy" aria-labelledby="privacy-title">
+    <div class="privacy-head">
+      <div>
+        <h2 id="privacy-title" class="display display-m">Your messages and money<br />never leave your phone.</h2>
+        <p class="lede">
+          And you can check. Today's version doesn't use the internet at all. <a class="text-link" href="/privacy"
+            >Read the privacy page</a
+          >
+        </p>
+      </div>
+      <Cookie id="privacy-cookie" mood="hush" size={150} />
+    </div>
+    <ul class="grid-4">
+      <li class="fact">
+        <span class="fact-icon lav"
+          ><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+            ><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" fill="none" stroke="#3D2C8C" stroke-width="2" stroke-linejoin="round"
+            ></path><path d="M9 12l2 2 4-4" fill="none" stroke="#3D2C8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            ></path></svg
+          ></span
+        >
+        <h3>Nothing personal is sent</h3>
+        <p>Your messages, payees, amounts and balances are never sent anywhere.</p>
+      </li>
+      <li class="fact">
+        <span class="fact-icon aqua"
+          ><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+            ><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="#0E4A4D" stroke-width="2"></rect><path
+              d="M11 18.5h2"
+              stroke="#0E4A4D"
+              stroke-width="2"
+              stroke-linecap="round"></path></svg
+          ></span
+        >
+        <h3>No account</h3>
+        <p>No sign-up and no Trackitt server. Backups go where you save them.</p>
+      </li>
+      <li class="fact">
+        <span class="fact-icon leaf"
+          ><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+            ><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="#1F4D1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            ></path></svg
+          ></span
+        >
+        <h3>Open source</h3>
+        <p>All of the code is public, so anyone can check these promises.</p>
+      </li>
+      <li class="fact">
+        <span class="fact-icon honey"
+          ><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+            ><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="#3D2A00" stroke-width="2"></rect><path
+              d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"
+              fill="none"
+              stroke="#3D2A00"
+              stroke-width="2"></path></svg
+          ></span
+        >
+        <h3>It can't move money</h3>
+        <p>Trackitt only reads, and never asks for your PIN.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section wrap faq-section" aria-labelledby="faq-title">
+    <div class="faq-head">
+      <h2 id="faq-title" class="display display-m">Questions</h2>
+      <p class="muted">More answers on the <a class="text-link" href="/faq">FAQ page</a>.</p>
+    </div>
+    <FaqList items={homeFaqs} overrides={{ countries: c.faqCountries }} />
+  </section>
+
+  <section class="wrap download" aria-labelledby="download-title">
+    <div class="download-text">
+      <h2 id="download-title" class="display">Download<br />Trackitt.</h2>
+      <p>Free on Android. Set up in two minutes.</p>
+      <div class="download-actions">
+        <a class="button button-light" href={release.page}>Download from GitHub</a>
+        <a class="download-link" href="/verify">Check your download</a>
+      </div>
+    </div>
+    <div class="download-phone" aria-hidden="true">
+      <p class="label">Spent in December</p>
+      <p class="amount total">1,284<span class="cents">.60</span></p>
+      <div class="bars">
+        <span style="height:100%;background:var(--color-ink)"></span><span
+          style="height:75%;background:var(--cat-groceries)"></span><span
+          style="height:52%;background:var(--cat-transport)"></span><span style="height:33%;background:var(--color-honey)"
+        ></span><span style="height:20%;background:var(--cat-bills)"></span>
+      </div>
+      <p class="row"><span class="dot"></span><strong>Corner Grocer</strong><span class="amount">−42.50</span></p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Eyes follow the pointer (or the page scroll on touch screens). Skipped for reduced motion.
+  const stage = document.querySelector<HTMLElement>('[data-stage]');
+  const cookie = stage?.querySelector<SVGElement>('.hero-cookie');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (stage && cookie && !still) {
+    const look = (dx: number, dy: number) => {
+      cookie.style.setProperty('--look-x', `${dx.toFixed(2)}px`);
+      cookie.style.setProperty('--look-y', `${dy.toFixed(2)}px`);
+    };
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        const r = cookie.getBoundingClientRect();
+        const x = (e.clientX - (r.left + r.width / 2)) / window.innerWidth;
+        const y = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
+        look(Math.max(-1, Math.min(1, x * 2.4)) * 1.6, Math.max(-1, Math.min(1, y * 2.4)) * 1.2);
+      },
+      { passive: true },
+    );
+  }
+</script>
+
+<style>
+  .hero {
+    padding-top: clamp(40px, 7vw, 72px);
+    background: radial-gradient(ellipse 70% 60% at 50% 72%, #ddf3d6 0%, #f3faef 45%, #fff 75%);
+  }
+  .hero-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    text-align: center;
+  }
+  .hero-lede {
+    max-width: 38rem;
+  }
+  .hero-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-top: 6px;
+  }
+  .meta {
+    font-size: 13px;
+    color: var(--color-ink-quiet);
+  }
+
+  .stage {
+    position: relative;
+    height: 520px;
+  }
+  .stage-cookie {
+    position: absolute;
+    left: 50%;
+    top: 70px;
+    width: 320px;
+    translate: -50% 0;
+  }
+  .stage-shadow {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    top: 330px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(31 77 27 / 0.16), rgb(31 77 27 / 0));
+    animation: shadow-breathe 4.2s ease-in-out infinite;
+  }
+  .moment {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px 12px 14px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow:
+      0 10px 30px rgb(27 28 24 / 0.08),
+      0 1px 2px rgb(27 28 24 / 0.06);
+    animation: moment-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--delay);
+  }
+  .moment-dot {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border-radius: 999px;
+  }
+  .moment-label {
+    display: block;
+    font-size: 12px;
+    color: var(--color-ink-quiet);
+  }
+  .moment-text {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .m1 {
+    left: 3%;
+    top: 70px;
+  }
+  .m2 {
+    left: 9%;
+    top: 300px;
+  }
+  .m3 {
+    right: 3%;
+    top: 110px;
+  }
+  .m4 {
+    right: 5%;
+    top: 330px;
+  }
+  @keyframes moment-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+  @keyframes shadow-breathe {
+    0%,
+    100% {
+      transform: scaleX(1);
+    }
+    45% {
+      transform: scaleX(0.92);
+      opacity: 0.85;
+    }
+  }
+
+  @media (max-width: 980px) {
+    .stage {
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 0 40px;
+    }
+    .stage-cookie {
+      position: relative;
+      left: auto;
+      top: auto;
+      translate: none;
+      width: 200px;
+    }
+    .stage-cookie :global(svg) {
+      width: 200px;
+      height: 200px;
+    }
+    .stage-shadow {
+      top: 196px;
+      height: 30px;
+    }
+    .moments {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(100%, 420px);
+      margin-top: 36px;
+    }
+    .moment {
+      position: static;
+    }
+    .m2,
+    .m3 {
+      display: none;
+    }
+  }
+
+  .coverage {
+    border-block: 1px solid var(--color-line);
+  }
+  .coverage-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 24px;
+    flex-wrap: wrap;
+    padding-block: 20px;
+    font-size: 15px;
+    color: var(--color-ink-muted);
+  }
+
+  .panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 420px;
+    padding: 32px 20px;
+  }
+  .panel.short {
+    min-height: 300px;
+  }
+  @media (max-width: 760px) {
+    .panel {
+      min-height: 320px;
+    }
+    .panel.short {
+      min-height: 260px;
+    }
+  }
+
+  .privacy {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding: clamp(32px, 5vw, 64px);
+    border-radius: 32px;
+    background: radial-gradient(ellipse 90% 80% at 80% 0%, #cdefc2 0%, #e6f6e0 50%, #f4fbf1 100%);
+  }
+  .privacy-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+  }
+  .privacy-head > div {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .fact {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px;
+    border-radius: 20px;
+    background: #fff;
+  }
+  .fact h3 {
+    font-size: 16px;
+    font-weight: 700;
+    padding-top: 8px;
+  }
+  .fact p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+  .fact-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lav {
+    background: radial-gradient(circle at 35% 30%, #e9e3ff, #cfc4ff);
+  }
+  .aqua {
+    background: radial-gradient(circle at 35% 30%, #e4f8fa, #a9e3e8);
+  }
+  .leaf {
+    background: radial-gradient(circle at 35% 30%, #ddf5d3, #a6e098);
+  }
+  .honey {
+    background: radial-gradient(circle at 35% 30%, #fff3cf, #ffd96e);
+  }
+  @media (max-width: 760px) {
+    .privacy-head :global(svg) {
+      display: none;
+    }
+    .privacy {
+      border-radius: 24px;
+    }
+  }
+
+  .faq-section {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px 80px;
+  }
+  .faq-head {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  @media (max-width: 860px) {
+    .faq-section {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .download {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 32px;
+    min-height: 460px;
+    padding-left: clamp(24px, 6vw, 72px);
+    border-radius: 32px;
+    overflow: hidden;
+    background: linear-gradient(120deg, #3c6b3a 0%, #4f8a45 55%, #8cc97a 100%);
+  }
+  .download-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    padding-block: 48px;
+    color: #e3f3dd;
+  }
+  .download-text h2 {
+    font-size: clamp(48px, 6vw, 72px);
+    color: #fff;
+  }
+  .download-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+  }
+  .download-link {
+    color: #fff;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .download-phone {
+    align-self: flex-end;
+    width: 320px;
+    height: 400px;
+    margin-right: clamp(24px, 8vw, 120px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 26px 24px 0;
+    border-radius: 32px 32px 0 0;
+    background: #fff;
+    box-shadow: 0 -10px 40px rgb(10 36 7 / 0.25);
+  }
+  .download-phone .label {
+    font-size: 13px;
+    color: var(--color-ink-quiet);
+  }
+  .download-phone .total {
+    font-size: 44px;
+    line-height: 1;
+  }
+  .download-phone .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 120px;
+  }
+  .download-phone .bars span {
+    flex: 1;
+    border-radius: 12px;
+  }
+  .download-phone .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-line);
+    font-size: 14px;
+  }
+  .download-phone .row strong {
+    flex: 1;
+  }
+  .download-phone .dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--cat-groceries);
+  }
+  .download-phone .row .amount {
+    font-size: 18px;
+  }
+  @media (max-width: 860px) {
+    .download {
+      flex-direction: column;
+      padding: 0 24px;
+      border-radius: 24px;
+      min-height: 0;
+    }
+    .download-phone {
+      align-self: center;
+      margin-right: 0;
+      height: 220px;
+      width: min(320px, 100%);
+    }
+  }
+</style>

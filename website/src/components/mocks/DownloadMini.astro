@@ -1,0 +1,15 @@
+---
+import { release } from '../../data/release';
+---
+<div class="ui-card mini">
+  <div class="head"><img src="/icon.png" alt="" width="40" height="40" /><div><p class="name">Trackitt {release.version}</p><p class="meta">{release.size} · {release.minAndroid}+</p></div></div>
+  <p class="btn">Download from GitHub</p>
+</div>
+<style>
+  .mini { width: min(290px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+  .head { display: flex; align-items: center; gap: 10px; }
+  .head img { border-radius: 9px; }
+  .name { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+  .meta { font-size: 12px; color: var(--color-ink-quiet); }
+  .btn { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 999px; background: var(--color-ink); color: var(--color-on-ink); font-size: 14px; font-weight: 600; }
+</style>

@@ -1,0 +1,324 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import DownloadMini from '../components/mocks/DownloadMini.astro';
+import InstallSource from '../components/mocks/InstallSource.astro';
+import PermissionDialog from '../components/mocks/PermissionDialog.astro';
+import MonthMini from '../components/mocks/MonthMini.astro';
+import { release } from '../data/release';
+---
+
+<Base
+  title="Install Trackitt · Step-by-step guide"
+  description="How to install Trackitt from a file on Android, including the Android 15 'restricted setting' step for SMS access. About two minutes."
+  path="/install"
+  current="install"
+>
+  <PageHero
+    badge="Install guide · about 2 minutes"
+    title="Installing Trackitt<br />from a file."
+    lede="It's new for most people, and Android asks a few extra questions. Here's every screen you'll see, in order."
+    glow="honey"
+  />
+
+  <section class="wrap steps" aria-label="Steps">
+    <ol class="grid-2">
+      <li>
+        <div class="glow glow-lavender panel"><DownloadMini /></div>
+        <div class="caption">
+          <span class="caption-step">01</span>
+          <h2>Download the file</h2>
+          <p>
+            Tap <a class="text-link" href={release.page}>Download from GitHub</a>, then open {release.apk} from your downloads.
+          </p>
+        </div>
+      </li>
+      <li>
+        <div class="glow glow-honey panel"><InstallSource /></div>
+        <div class="caption">
+          <span class="caption-step">02</span>
+          <h2>Let your browser or WhatsApp install it</h2>
+          <p>If Android asks, turn on Allow from this source, go back and tap Install.</p>
+        </div>
+      </li>
+      <li>
+        <div class="glow glow-leaf panel"><PermissionDialog /></div>
+        <div class="caption">
+          <span class="caption-step">03</span>
+          <h2>Allow SMS access</h2>
+          <p>Open Trackitt and tap Allow. On Android 15 or newer you may need the four taps below first.</p>
+        </div>
+      </li>
+      <li>
+        <div class="glow glow-aqua panel"><MonthMini /></div>
+        <div class="caption">
+          <span class="caption-step">04</span>
+          <h2>See your month</h2>
+          <p>Trackitt reads the last six months of payment messages. Leave it open for a minute.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="restricted" class="wrap restricted" aria-labelledby="restricted-title">
+    <div class="restricted-head">
+      <div>
+        <p class="badge restricted-badge">Android 15 or newer</p>
+        <h2 id="restricted-title" class="display display-m">"Restricted setting"?<br />It's four taps.</h2>
+      </div>
+      <p class="muted">
+        Android blocks SMS access for any app installed from a file until you allow it. It's a safety check, not a problem with
+        Trackitt, and Trackitt shows you these steps too.
+      </p>
+    </div>
+    <ol class="taps">
+      <li>
+        <div class="tap-screen">
+          <div class="tap-app"><img src="/icon.png" alt="" width="40" height="40" /><strong>Trackitt</strong></div>
+          <span class="tap-row">Open</span>
+          <span class="tap-row on">App info</span>
+        </div>
+        <p><strong>1. Press and hold</strong> the Trackitt icon, then tap App info.</p>
+      </li>
+      <li>
+        <div class="tap-screen">
+          <div class="tap-top"><strong>App info</strong><span class="tap-dots on">⋮</span></div>
+          <span class="tap-line" style="width:70%"></span><span class="tap-line" style="width:50%"></span><span
+            class="tap-line"
+            style="width:60%"></span>
+        </div>
+        <p><strong>2. Tap ⋮</strong> in the top corner.</p>
+      </li>
+      <li>
+        <div class="tap-screen center">
+          <span class="tap-row on">Allow restricted settings</span>
+          <span class="tap-note">Then confirm with your PIN, pattern or fingerprint.</span>
+        </div>
+        <p><strong>3. Allow restricted settings</strong> and confirm it's you.</p>
+      </li>
+      <li>
+        <div class="tap-screen">
+          <span class="tap-note">Permissions › SMS</span>
+          <span class="tap-row on"><span class="radio on"></span>Allow</span>
+          <span class="tap-row plain"><span class="radio"></span>Don't allow</span>
+        </div>
+        <p><strong>4. Permissions › SMS › Allow.</strong> Go back to Trackitt; it carries on by itself.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="wrap notes" aria-label="Good to know">
+    <div class="note">
+      <span class="note-icon ok" aria-hidden="true"
+        ><svg viewBox="0 0 24 24" width="18" height="18"
+          ><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#1F4D1B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+          ></path></svg
+        ></span
+      >
+      <div><h2>Already on 0.1.3 or later?</h2><p>The new version installs over it and keeps your data.</p></div>
+    </div>
+    <div class="note">
+      <span class="note-icon warn" aria-hidden="true"
+        ><svg viewBox="0 0 24 24" width="18" height="18"
+          ><path d="M12 8v5M12 16.5v.5" fill="none" stroke="#9A3E30" stroke-width="2.2" stroke-linecap="round"></path><path
+            d="M12 3L2.5 20h19L12 3z"
+            fill="none"
+            stroke="#9A3E30"
+            stroke-width="2"
+            stroke-linejoin="round"></path></svg
+        ></span
+      >
+      <div><h2>Got the file in a chat?</h2><p>Check it before you install. If the checksum doesn't match, delete it.</p></div>
+    </div>
+    <a class="note next" href="/verify">
+      <div><h2>Next: check your download</h2><p>Match the checksum and signing certificate in a minute.</p></div>
+    </a>
+  </section>
+</Base>
+
+<style>
+  .steps {
+    padding-bottom: 72px;
+  }
+  .panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 340px;
+    padding: 32px 20px;
+  }
+  @media (max-width: 760px) {
+    .panel {
+      min-height: 280px;
+    }
+  }
+  .caption h2 {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .restricted {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: clamp(28px, 5vw, 56px);
+    border-radius: 32px;
+    background: radial-gradient(ellipse 90% 80% at 85% 0%, #ffe1de 0%, #fff0ee 50%, #fff8f7 100%);
+  }
+  .restricted-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px 40px;
+    flex-wrap: wrap;
+  }
+  .restricted-head > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .restricted-head > p {
+    max-width: 25rem;
+    font-size: 17px;
+  }
+  .restricted-badge {
+    color: var(--color-coral-ink);
+    border-color: transparent;
+  }
+  .taps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 16px;
+  }
+  .taps > li {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .tap-screen {
+    height: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border-radius: 24px;
+    background: #fff;
+  }
+  .tap-screen.center {
+    justify-content: center;
+  }
+  .tap-app,
+  .tap-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+  }
+  .tap-app img {
+    border-radius: 9px;
+  }
+  .tap-top {
+    justify-content: space-between;
+  }
+  .tap-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: var(--color-surface-sunk);
+    font-size: 14px;
+    color: var(--color-ink-muted);
+  }
+  .tap-row.plain {
+    background: transparent;
+  }
+  .on {
+    background: var(--color-leaf) !important;
+    color: var(--color-on-leaf) !important;
+    outline: 2px solid var(--color-green-deep);
+    font-weight: 700;
+  }
+  .tap-dots {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 22px;
+  }
+  .tap-line {
+    height: 12px;
+    border-radius: 6px;
+    background: var(--color-surface-strong);
+  }
+  .tap-note {
+    padding: 0 4px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-ink-muted);
+  }
+  .radio {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    border: 2px solid #7f8276;
+  }
+  .radio.on {
+    border: 5px solid var(--color-green-deep);
+    outline: none;
+    background: transparent !important;
+  }
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
+    padding-block: 28px clamp(48px, 8vw, 96px);
+  }
+  .note {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 22px;
+    border-radius: 20px;
+    background: var(--color-surface);
+    text-decoration: none;
+  }
+  .note h2 {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .note p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+    padding-top: 4px;
+  }
+  .note.next {
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+  .note.next p {
+    color: #c8cabf;
+  }
+  .note-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ok {
+    background: radial-gradient(circle at 35% 30%, #ddf5d3, #a6e098);
+  }
+  .warn {
+    background: radial-gradient(circle at 35% 30%, #ffe7e4, #ffc9c5);
+  }
+</style>

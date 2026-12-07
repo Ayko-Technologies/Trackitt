@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Link-preview image template. Render with scripts/make-og.sh; it writes public/og.png and public/og-gh.png. -->
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: F; src: url(../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: J; src: url(../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2) format('woff2'); font-weight: 200 800; }
+html,body { margin:0; }
+.card { width:1200px; height:630px; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; padding:0 80px;
+  background: radial-gradient(ellipse 55% 75% at 78% 55%, #ddf3d6 0%, #f3faef 50%, #fff 85%); font-family:J; color:#1b1c18; }
+.text { display:flex; flex-direction:column; gap:26px; width:640px; }
+.brand { display:flex; align-items:center; gap:14px; font-family:F; font-size:40px; font-weight:500; letter-spacing:-0.02em; }
+.brand img { width:48px; height:48px; border-radius:11px; }
+h1 { margin:0; font-family:F; font-weight:600; font-size:84px; line-height:0.98; letter-spacing:-0.035em; }
+p { margin:0; font-size:26px; line-height:1.4; color:#44483e; }
+</style></head>
+<body><div class="card">
+  <div class="text">
+    <div class="brand"><img src="../public/icon.png" alt="">trackitt</div>
+    <h1 id="h">See where your money went.</h1>
+    <p>Free Android app. Reads your SMS on your phone. Open source.</p>
+  </div>
+  <svg viewBox="0 0 56 56" width="360" height="360"><defs><radialGradient id="g" cx="38%" cy="32%" r="75%"><stop offset="0%" stop-color="#D4F5C8"/><stop offset="58%" stop-color="#A6E098"/><stop offset="100%" stop-color="#79C56A"/></radialGradient></defs><path d="M28 1Q35 8 45 7Q46 17 55 23Q49 31 51 42Q41 44 37 53Q28 49 19 53Q15 44 5 42Q7 31 1 23Q10 17 11 7Q21 8 28 1Z" fill="url(#g)"/><ellipse cx="19" cy="15" rx="5" ry="2.6" fill="#fff" opacity="0.55" transform="rotate(-25 19 15)"/><ellipse cx="21.5" cy="25" rx="3.1" ry="4.4" fill="#0A2407"/><circle cx="22.6" cy="23.2" r="1.1" fill="#fff"/><path d="M31.5 25.5 Q34.5 22.5 37.5 25.5" fill="none" stroke="#0A2407" stroke-width="1.9" stroke-linecap="round"/><path d="M22.5 32.5 Q28 39 33.5 32.5 Z" fill="#0A2407"/><ellipse cx="16.5" cy="31.5" rx="2.4" ry="1.5" fill="#FFB3AC" opacity="0.8"/><ellipse cx="39.5" cy="31.5" rx="2.4" ry="1.5" fill="#FFB3AC" opacity="0.8"/></svg>
+</div>
+<script>if (location.hash === '#gh') document.getElementById('h').textContent = 'See where your MoMo went.';</script>
+</body></html>

@@ -1,0 +1,212 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { release } from '../data/release';
+---
+
+<Base
+  title="Check your Trackitt download"
+  description={`The SHA-256 checksum and signing certificate for Trackitt ${release.version}, and how to check them on a computer or phone.`}
+  path="/verify"
+  current="verify"
+>
+  <PageHero
+    badge="Check your download"
+    title="Is this file<br />really Trackitt?"
+    lede="Every release has a fingerprint, called a checksum, and is signed with the same key. If either doesn't match, delete the file and download it again from GitHub."
+    glow="aqua"
+  />
+
+  <section class="wrap fingerprints" aria-labelledby="file-title">
+    <div class="file-head">
+      <div class="file">
+        <img src="/icon.png" alt="" width="40" height="40" />
+        <div>
+          <h2 id="file-title">{release.apk}</h2>
+          <p class="quiet">Released {release.date} · {release.size}</p>
+        </div>
+      </div>
+      <p class="badge badge-leaf">Latest</p>
+    </div>
+    <div class="value">
+      <h3>SHA-256 checksum</h3>
+      <div class="value-box">
+        <code class="mono" id="sha">{release.sha256}</code>
+        <button class="copy" type="button" data-copy="sha">Copy</button>
+      </div>
+    </div>
+    <div class="value">
+      <h3>Signing certificate (SHA-256)</h3>
+      <div class="value-box">
+        <code class="mono" id="cert">{release.cert}</code>
+        <button class="copy" type="button" data-copy="cert">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap how" aria-label="How to check">
+    <div class="computer">
+      <h2>On a computer</h2>
+      <p>Open a terminal in the folder with the file and run the line for your system. The result must match exactly.</p>
+      <pre class="mono"><span>Linux  </span>  sha256sum {release.apk}
+<span>Mac    </span>  shasum -a 256 {release.apk}
+<span>Windows</span>  certutil -hashfile {release.apk} SHA256</pre>
+    </div>
+    <div class="phone glow-lavender">
+      <h2>On your phone</h2>
+      <p>
+        Android checks the signature on every update. A file not signed with our key can't install over Trackitt; Android refuses
+        it. For a first install, ask someone with a computer to check the checksum.
+      </p>
+      <p class="warning">
+        Trackitt only ever comes as <strong>Trackitt-version.apk</strong> from github.com/Ayko-Technologies/Trackitt. Never from a
+        link shortener.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const text = document.getElementById(button.dataset.copy!)?.textContent?.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = 'Copied';
+        button.classList.add('done');
+        setTimeout(() => {
+          button.textContent = 'Copy';
+          button.classList.remove('done');
+        }, 2000);
+      } catch {
+        button.textContent = 'Select and copy';
+      }
+    });
+  });
+</script>
+
+<style>
+  .fingerprints {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: clamp(22px, 4vw, 40px);
+    border-radius: 28px;
+    background: #fff;
+    box-shadow: var(--shadow-raised);
+  }
+  .file-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .file img {
+    border-radius: 9px;
+  }
+  .file h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+  }
+  .file p {
+    font-size: 13px;
+  }
+  .value {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .value h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .value-box {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: var(--color-surface-sunk);
+  }
+  .value-box code {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .copy {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: #fff;
+    font: 600 13px var(--font-body);
+    cursor: pointer;
+  }
+  .copy.done {
+    background: var(--color-leaf);
+    border-color: transparent;
+    color: var(--color-on-leaf);
+  }
+  .how {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 20px;
+    padding-block: 40px clamp(48px, 8vw, 96px);
+  }
+  .how > div {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 32px;
+    border-radius: 24px;
+  }
+  .how h2 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .how p {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .computer {
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+  .computer p {
+    color: #c8cabf;
+  }
+  pre {
+    margin: 0;
+    padding: 18px;
+    border-radius: 14px;
+    background: #2a2c26;
+    color: #e7eae0;
+    font-size: 14px;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
+  pre span {
+    color: var(--color-leaf);
+  }
+  .phone p {
+    color: var(--color-ink-muted);
+  }
+  .phone .warning {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--color-ink);
+    font-size: 14px;
+  }
+</style>

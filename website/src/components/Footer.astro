@@ -1,0 +1,109 @@
+---
+import Cookie from './Cookie.astro';
+import { links } from '../data/release';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="top">
+      <p class="made">Made by <a href={links.company}>Ayko Technologies</a>.</p>
+      <div class="cols">
+        <div>
+          <h2>Trackitt</h2>
+          <ul>
+            <li><a href="/#how-it-works">How it works</a></li>
+            <li><a href="/install">Install guide</a></li>
+            <li><a href="/releases">Release notes</a></li>
+            <li><a href="/faq">FAQ</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Trust</h2>
+          <ul>
+            <li><a href="/privacy">Privacy</a></li>
+            <li><a href="/verify">Check your download</a></li>
+            <li><a href={links.repo}>Source code</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Country</h2>
+          <ul>
+            <li><a href="/" hreflang="en">International</a></li>
+            <li><a href="/gh" hreflang="en-GH">Ghana</a></li>
+            <li><a href={links.issues}>Ask for your country</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="bottom">
+      <p>© {year} Ayko Technologies · Apache 2.0</p>
+      <p>No cookies, trackers or analytics.</p>
+    </div>
+  </div>
+  <div class="peek">
+    <Cookie id="footer-cookie" mood="peek" size={480} />
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding-top: clamp(72px, 9vw, 120px);
+    background: linear-gradient(180deg, #fff 0%, #fff 50%, #ddf3d6 100%);
+    overflow: hidden;
+    font-size: 14px;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .made {
+    font-size: 15px;
+    color: var(--color-ink-muted);
+  }
+  .cols {
+    display: flex;
+    gap: clamp(32px, 6vw, 72px);
+    flex-wrap: wrap;
+  }
+  h2 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  a {
+    color: var(--color-ink-muted);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+  }
+  .bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 40px;
+    font-size: 13px;
+    color: var(--color-ink-quiet);
+  }
+  .peek {
+    display: flex;
+    justify-content: center;
+    height: clamp(120px, 17vw, 240px);
+    margin-top: 32px;
+  }
+  .peek :global(svg) {
+    width: clamp(240px, 34vw, 480px);
+    height: auto;
+  }
+</style>

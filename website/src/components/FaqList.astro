@@ -1,0 +1,76 @@
+---
+import type { Faq } from '../data/faq';
+
+interface Props {
+  items: Faq[];
+  openFirst?: boolean;
+  overrides?: Record<string, string>;
+}
+const { items, openFirst = true, overrides = {} } = Astro.props;
+---
+
+<div class="faq">
+  {
+    items.map((item, i) => (
+      <details id={item.id} open={openFirst && i === 0}>
+        <summary>
+          <span>{overrides[item.id] ?? item.q}</span>
+          <span class="sign" aria-hidden="true" />
+        </summary>
+        <p>{item.a}</p>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .faq {
+    border-top: 1px solid var(--color-line);
+  }
+  details {
+    border-bottom: 1px solid var(--color-line);
+  }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 0;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .sign {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .sign::before,
+  .sign::after {
+    content: '';
+    position: absolute;
+    inset: 7px 0 auto 0;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--color-ink-muted);
+    transition: transform 200ms ease-out;
+  }
+  .sign::after {
+    transform: rotate(90deg);
+  }
+  details[open] .sign::after {
+    transform: rotate(0deg);
+  }
+  details p {
+    max-width: 36rem;
+    padding-bottom: 22px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--color-ink-muted);
+  }
+</style>
