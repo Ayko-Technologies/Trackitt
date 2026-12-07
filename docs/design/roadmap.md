@@ -573,7 +573,7 @@ The website is the link people share and the page search engines find. Its job i
 
 4. **Sending visitors to their country's page automatically (decided 7 December), the way Netflix does it:**
    - **Visitors in Ghana land on `/gh`; everyone else stays on `/`.** The country comes from the visitor's IP address, which Vercel adds to each request at its edge (`x-vercel-ip-country`). No outside lookup service, and the site doesn't store or log it.
-   - **A country picker in the footer**, as on Netflix, Apple and Airbnb, for anyone placed in the wrong country. Choosing a country sets one small cookie so the choice sticks. It's the only cookie on the site, and only for people who change country.
+   - **A country picker in the footer**, as on Netflix, Apple and Airbnb, for anyone placed in the wrong country. No cookie: the site only redirects visitors arriving from outside (a typed address, a shared link, a search result). A click from one of the site's own pages, such as the picker, is never redirected, because the browser reports it came from the same site. The choice isn't remembered between visits, which is fine because `/gh` has everything `/` has. The site keeps saying "no cookies", truthfully.
    - **Accurate enough at country level, never finer.** Providers report over 99% country accuracy, and a study of African mobile networks found under 1% of lookups in the wrong country, even though most were over 100 km off within the country. So route by country only, never by city. Known misses: VPNs, travellers, and Opera Mini's data-saving proxy.
    - **Search engines.** Google crawls from several countries and treats each crawler like a visitor from there, so crawlers get no special handling. Each page carries hreflang (`en`, `en-GH`) and `x-default` pointing at `/`.
    - **No caching mix-ups.** The redirect is decided per request and never cached, so one visitor's country can't be served to another.
@@ -779,7 +779,7 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Page designs in Paper: international home and `/gh` (Website)
 - [ ] Decide the domain and hosting (Website)
 - [ ] Build the site: `/`, `/gh`, privacy, check your download, install guide, FAQ, release notes (Website)
-- [ ] Country routing from the IP address at the Vercel edge, plus a footer country picker (Website)
+- [ ] Country routing from the IP address at the Vercel edge, plus a cookie-free footer country picker (Website)
 - [ ] "Supported countries" and "Request your country" on the home page (Website)
 - [ ] SEO per route: titles, hreflang and x-default, structured data, sitemap, a share image per route (Website)
 - [ ] Monthly international article, weekly `/gh` article, and the Search Console routine (Website)
