@@ -1,0 +1,185 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { release } from '../data/release';
+
+// Written from the GitHub release notes. Add the newest release at the top of "highlights".
+const highlights = [
+  { title: 'Your year in review', text: 'Your biggest category, your biggest month, and a card you can share.', glow: 'glow-honey' },
+  { title: 'A Subscriptions category', text: 'Streaming, apps and gym memberships, out of Bills.', glow: 'glow-lavender' },
+  { title: 'Help turning on SMS access', text: "Trackitt walks you through Android's restricted-settings step.", glow: 'glow-peach' },
+];
+const earlier = [
+  {
+    version: '0.1.5',
+    date: '10 Nov 2026',
+    lead: 'Names for phone numbers',
+    text: ', with suggestions. A person only gets a remembered category after a run of the same one.',
+  },
+  {
+    version: '0.1.4',
+    date: '10 Nov 2026',
+    lead: 'Fees and Business categories.',
+    text: ' Transfers between your own accounts show how much you moved, without counting as spending.',
+  },
+  {
+    version: '0.1.3',
+    date: '5 Nov 2026',
+    lead: 'Any bank or wallet.',
+    text: ' Balances, backup to a file, no missed messages, about 8,000 category keywords, and every screen in landscape.',
+  },
+];
+---
+
+<Base
+  title="Release notes · Trackitt"
+  description={`What's new in Trackitt ${release.version} and earlier versions.`}
+  path="/releases"
+  current="releases"
+>
+  <PageHero
+    badge="Release notes"
+    title="What's new."
+    lede="Updates install over your current version and keep your data. Since 0.1.3, every release is signed with the same key."
+    glow="leaf"
+  />
+
+  <section class="wrap latest" aria-labelledby="latest-title">
+    <div class="latest-meta">
+      <p class="badge badge-leaf">Latest</p>
+      <h2 id="latest-title" class="display version">{release.version}</h2>
+      <p class="quiet">{release.date} · {release.size} · {release.minAndroid}+</p>
+      <a class="button" href={release.page}>Download {release.version}</a>
+    </div>
+    <ul class="highlights">
+      {
+        highlights.map((h) => (
+          <li class={h.glow}>
+            <h3>{h.title}</h3>
+            <p>{h.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="wrap earlier" aria-label="Earlier versions">
+    {
+      earlier.map((r) => (
+        <article>
+          <h2>
+            <span class="v">{r.version}</span>
+            <span class="d">{r.date}</span>
+          </h2>
+          <p>
+            <strong>{r.lead}</strong>
+            {r.text}
+          </p>
+        </article>
+      ))
+    }
+    <p class="more">
+      <span class="quiet">Older previews and every checksum are on GitHub.</span>
+      <a class="text-link" href={release.allReleases}>All releases on GitHub →</a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .latest {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: 32px;
+    background: #fff;
+    box-shadow: var(--shadow-raised);
+  }
+  .latest-meta {
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .latest-meta .button {
+    width: 100%;
+  }
+  .latest-meta p.quiet {
+    font-size: 15px;
+  }
+  .version {
+    font-size: 72px;
+  }
+  .highlights {
+    flex: 1;
+    min-width: min(100%, 420px);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 14px;
+  }
+  .highlights li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+    border-radius: 20px;
+  }
+  .highlights h3 {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .highlights p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+  .earlier {
+    display: flex;
+    flex-direction: column;
+    padding: 48px clamp(0px, 3vw, 40px) clamp(48px, 8vw, 96px);
+  }
+  article {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 8px 40px;
+    padding-block: 26px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  article h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .v {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 36px;
+  }
+  .d {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--color-ink-quiet);
+  }
+  article p {
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--color-ink-muted);
+  }
+  article strong {
+    color: var(--color-ink);
+  }
+  @media (max-width: 700px) {
+    article {
+      grid-template-columns: 1fr;
+    }
+  }
+  .more {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 26px;
+    font-size: 15px;
+  }
+</style>

@@ -1,0 +1,43 @@
+---
+interface Props {
+  badge?: string;
+  title: string;
+  lede?: string;
+  glow?: 'leaf' | 'aqua' | 'honey' | 'peach' | 'lavender';
+}
+const { badge, title, lede, glow = 'leaf' } = Astro.props;
+const glows = {
+  leaf: '#e3f6dc, #f2faee',
+  aqua: '#ddf2f4, #eef8f9',
+  honey: '#fff0c2, #fff8e6',
+  peach: '#ffe1de, #fff0ee',
+  lavender: '#e9e3ff, #f4f1ff',
+};
+const [a, b] = glows[glow].split(', ');
+---
+
+<header class="page-hero" style={`--g1:${a};--g2:${b}`}>
+  <div class="wrap inner">
+    {badge && <p class="badge">{badge}</p>}
+    <h1 class="display display-l" set:html={title} />
+    {lede && <p class="lede">{lede}</p>}
+    <slot />
+  </div>
+</header>
+
+<style>
+  .page-hero {
+    padding: clamp(56px, 8vw, 80px) 0 clamp(48px, 6vw, 64px);
+    background: radial-gradient(ellipse 60% 90% at 50% 100%, var(--g1) 0%, var(--g2) 45%, #fff 80%);
+  }
+  .inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    text-align: center;
+  }
+  .lede {
+    max-width: 38rem;
+  }
+</style>
