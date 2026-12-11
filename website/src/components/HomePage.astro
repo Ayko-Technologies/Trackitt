@@ -1,6 +1,7 @@
 ---
 // The home page, shared by "/" (international) and "/gh" (Ghana). Copy differs per region.
 import Base from '../layouts/Base.astro';
+import { homeGraph } from '../data/structured';
 import Cookie from './Cookie.astro';
 import FaqList from './FaqList.astro';
 import BudgetCard from './mocks/BudgetCard.astro';
@@ -28,6 +29,7 @@ const homeFaqs = ['safe', 'countries', 'cost', 'play', 'iphone'].map((id) => faq
   lang={c.lang}
   homeAlternates
   ogImage={Astro.props.region === 'gh' ? '/og-gh.png' : '/og.png'}
+  jsonLd={homeGraph({ url: new URL(c.path, Astro.site).toString(), description: c.description, lang: c.lang })}
 >
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-text">

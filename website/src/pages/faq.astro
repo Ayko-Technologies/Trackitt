@@ -5,6 +5,7 @@ import FaqList from '../components/FaqList.astro';
 import Cookie from '../components/Cookie.astro';
 import { faqs, topics } from '../data/faq';
 import { links } from '../data/release';
+import { faqPage } from '../data/structured';
 ---
 
 <Base
@@ -12,6 +13,7 @@ import { links } from '../data/release';
   description="Answers about Trackitt: safety, installing, updating, countries, banks and wallets."
   path="/faq"
   current="faq"
+  jsonLd={faqPage(faqs)}
 >
   <PageHero title="Questions, answered." glow="lavender">
     <nav class="topics" aria-label="Topics">
