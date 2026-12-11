@@ -695,6 +695,16 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Filled.Info,
                         label = "Version",
+                        // Debug and release builds are signed with different keys, so Android can't update
+                        // one with the other. Tell testers how to move without losing data.
+                        subtitle = if (
+                            context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+                        ) {
+                            "Test build. To switch to the release from trackitt.app: Back up now, uninstall, " +
+                                "install the release, then Restore from a backup."
+                        } else {
+                            null
+                        },
                         trailing = {
                             Text(
                                 remember {

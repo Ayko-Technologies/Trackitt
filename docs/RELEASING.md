@@ -36,6 +36,6 @@ These repository secrets must be set:
 
 The release certificate's SHA-256 fingerprint, which users can check, is in the README and in `.github/workflows/release.yml`.
 
-Moving a phone from a debug build to a release build changes the signing key, so the app must be reinstalled once. Save a backup file first (Settings > Save a backup file) and restore it after installing.
+Moving a phone from a debug build to a release build changes the signing key, so the app must be reinstalled once. Back up first (Settings > Back up now), uninstall, install the release and restore it (Settings > Restore from a backup). Debug builds say this under Settings > Version. The 0.1.0–0.1.2 previews can't save a backup file, so people on them reinstall and Trackitt rebuilds from their SMS; the install guide on the website says so.
 
 Never commit a keystore, `local.properties`, database export, or secret to Git.
