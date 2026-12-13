@@ -180,6 +180,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun showCategorySheet(categoryName: String?) { categorySheet.value = categoryName }
 
+    /** Money in that might be a fake alert, held out of totals until the user checks it. Newest first. */
+    val held: Flow<List<com.ayko.trackitt.domain.model.Transaction>> = repository.observeHeld()
+
     /** Wallets and banks heard from in the last few months, with their latest reported balance. */
     val balances: Flow<List<com.ayko.trackitt.service.accounts.AccountBalance>> =
         repository.observeAccountBalances().map { accounts ->

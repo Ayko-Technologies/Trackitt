@@ -8,6 +8,7 @@ import com.ayko.trackitt.data.local.dao.SmsReceiptDao
 import com.ayko.trackitt.data.local.entity.SmsReceiptEntity
 import com.ayko.trackitt.data.local.entity.MerchantMappingEntity
 import com.ayko.trackitt.data.local.entity.PayeeNameEntity
+import com.ayko.trackitt.data.local.entity.Review
 import com.ayko.trackitt.data.local.entity.TransactionEntity
 import com.ayko.trackitt.domain.model.Transaction
 import com.ayko.trackitt.domain.model.TransactionCategory
@@ -22,6 +23,7 @@ import com.ayko.trackitt.service.accounts.PayeeNumber
 import com.ayko.trackitt.service.accounts.ReceiptMatcher
 import com.ayko.trackitt.service.sms.ParsedReceipt
 import com.ayko.trackitt.service.sms.ParsedTransaction
+import com.ayko.trackitt.service.sms.SenderKind
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -139,8 +141,8 @@ class TransactionRepository(
      * Stores an SMS transaction. In a [bulk] import only the instant dictionary categorises it; the rest
      * are queued for on-device AI afterwards, so importing years of SMS takes minutes rather than hours.
      */
-    suspend fun insertFromSms(sms: ParsedTransaction, bulk: Boolean = false): Boolean {
-        val parsed = withDistinctId(sms) ?: return false
+    suspend fun insertFromSms(sms: ParsedTransaction, bulk: Boolean = false): SmsInsert? {
+        val parsed = withDistinctId(sms) ?: return null
         val payeeNumber = PayeeNumber.of(parsed.merchant)
         val payeeName = payeeNumber?.let { payeeNameDao.get(it)?.name }
         val entity = if (parsed.isIncome) {
@@ -151,21 +153,65 @@ class TransactionRepository(
                 is ClassificationResult.Unavailable -> parsed.toEntity(TransactionCategory.OTHER, needsClassification = true)
             }
         }.copy(payeeNumber = payeeNumber)
+            .let { tx -> heldReview(parsed)?.let { tx.copy(review = it, isExcluded = true) } ?: tx }
 
         val rowId = transactionDao.insert(entity)
-        if (rowId == -1L) return false
+        if (rowId == -1L) return null
         val stored = entity.copy(id = rowId)
         if (!stored.isIncome) budgetAlerts.onInserted(stored)
         // Pairing looks at the SMS's own wording, such as the wallet's network, so name it afterwards.
-        linkOwnTransfer(stored)
+        if (stored.review == null) linkOwnTransfer(stored)
         matchPendingReceipt(stored)
         if (payeeName != null) transactionDao.updateMerchant(rowId, payeeName)
-        return true
+        // A bulk import checks every account once at the end instead.
+        val flagged = if (bulk) emptyList() else flagBalanceMismatches(stored.source)
+        return SmsInsert(stored, flagged)
     }
+
+    /**
+     * Money in from a sender that might be faking a bank or wallet waits for the user, unless they
+     * have counted money from that sender before. Money out is counted: it can't trick anyone.
+     */
+    private suspend fun heldReview(parsed: ParsedTransaction): String? {
+        if (!parsed.isIncome || parsed.senderKind == SenderKind.KNOWN) return null
+        if (transactionDao.hasCountedIncomeFrom(parsed.source)) return null
+        return if (parsed.senderKind == SenderKind.LOOKALIKE) Review.LOOKALIKE else Review.UNKNOWN_SENDER
+    }
+
+    /**
+     * Leaves out money in whose account balances before and after say it never arrived (a fake alert
+     * under a real sender ID). Returns what it newly left out, so the user can be told.
+     */
+    suspend fun flagBalanceMismatches(source: String? = null): List<TransactionEntity> {
+        val suspects = BalanceReconciler.suspects(transactionDao.getWithBalance(source))
+            .filter { it.review == null }
+        suspects.forEach { transactionDao.updateReview(it.id, Review.BALANCE, excluded = true) }
+        return suspects.map { it.copy(review = Review.BALANCE, isExcluded = true) }
+    }
+
+    /**
+     * The user checked a held payment and it's real. For a new sender, that also trusts the sender:
+     * its other held money in is counted and future money in won't wait.
+     */
+    suspend fun countHeld(id: Long) {
+        val held = transactionDao.getByIdNow(id) ?: return
+        val sameSender = if (held.review == Review.UNKNOWN_SENDER || held.review == Review.LOOKALIKE) {
+            transactionDao.getHeldFrom(held.source, held.review)
+        } else {
+            emptyList()
+        }
+        (sameSender + held).distinctBy { it.id }.forEach {
+            transactionDao.updateReview(it.id, Review.CONFIRMED, excluded = false)
+            budgetAlerts.onUpdated(it, it.copy(review = Review.CONFIRMED, isExcluded = false))
+        }
+    }
+
+    fun observeHeld(): Flow<List<Transaction>> = transactionDao.observeHeld().map { list -> list.map { it.toDomain() } }
 
     /** Leaves one transaction out of every total, or puts it back. */
     suspend fun setExcluded(id: Long, excluded: Boolean) {
         val before = transactionDao.getByIdNow(id) ?: return
+        if (!excluded && Review.isHeld(before.review)) return countHeld(id)
         transactionDao.updateExcluded(id, excluded)
         budgetAlerts.onUpdated(before, before.copy(isExcluded = excluded))
     }
@@ -213,7 +259,7 @@ class TransactionRepository(
 
     /** Re-pairs own-account transfers across all history, e.g. after importing old SMS. */
     suspend fun relinkOwnTransfers() {
-        val all = transactionDao.getAllChronological()
+        val all = transactionDao.getAllChronological().filterNot { Review.isHeld(it.review) }
         OwnTransferMatcher.findPairs(all).forEach { (outgoing, incoming) ->
             transactionDao.updateOwnTransfer(outgoing, true, TransactionCategory.TRANSFER.name)
             transactionDao.updateOwnTransfer(incoming, true, TransactionCategory.TRANSFER.name)
@@ -294,7 +340,7 @@ class TransactionRepository(
             transaction.date - OwnTransferMatcher.WINDOW_MILLIS,
             transaction.date + OwnTransferMatcher.WINDOW_MILLIS + 1,
         )
-        val counterpart = OwnTransferMatcher.counterpart(transaction, nearby)
+        val counterpart = OwnTransferMatcher.counterpart(transaction, nearby.filterNot { Review.isHeld(it.review) })
         val sides = when {
             counterpart != null -> listOf(transaction, counterpart)
             OwnTransferMatcher.isLinkedAccountMove(transaction) -> listOf(transaction)
@@ -594,6 +640,7 @@ class TransactionRepository(
             isOwnTransfer = isOwnTransfer,
             isExcluded = isExcluded,
             payeeNumber = payeeNumber,
+            review = review,
         )
     }
 
@@ -603,3 +650,6 @@ class TransactionRepository(
         const val PAYEE_NAME_SUGGESTIONS = 3
     }
 }
+
+/** A transaction just stored from an SMS, and any earlier money in it showed was never received. */
+data class SmsInsert(val stored: TransactionEntity, val newlyFlagged: List<TransactionEntity>)
