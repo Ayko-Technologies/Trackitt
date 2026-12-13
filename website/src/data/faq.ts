@@ -20,6 +20,12 @@ export const faqs: Faq[] = [
     a: "Today's version doesn't use the internet at all. If a later version adds optional extras, such as live exchange rates, every connection will be listed in the app and on the privacy page, nothing personal will be sent, and an offline edition with no internet at all will stay available.",
   },
   {
+    id: 'fake',
+    topic: 'safety',
+    q: 'Can a fake payment message fool Trackitt?',
+    a: "Messages from ordinary phone numbers are never counted, which stops the usual \"I sent you money by mistake\" text. But Trackitt shows what your messages say, not what's in your account. Before you send back money someone says they sent by mistake, check your balance in your bank or wallet app, or by USSD.",
+  },
+  {
     id: 'countries',
     topic: 'countries',
     q: 'Which countries, banks and wallets does it work with?',

@@ -73,6 +73,7 @@ class SmsBackfillWorker(
             }
         }
         repository.relinkOwnTransfers()
+        repository.flagBalanceMismatches()
         SmsCatchUpWorker.markScanned(applicationContext, lastDate)
 
         prefs.edit()

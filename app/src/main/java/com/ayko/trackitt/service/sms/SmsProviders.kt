@@ -50,6 +50,8 @@ object SmsProviders {
         val cleaned = sender?.trim().orEmpty()
         val name = when {
             cleaned.isEmpty() -> "SMS"
+            // A short code is its own sender, so trusting one doesn't trust every other.
+            cleaned.all { it.isDigit() } && cleaned.length <= 8 -> cleaned
             cleaned.trimStart('+').all { it.isDigit() } -> "SMS"
             else -> cleaned
         }

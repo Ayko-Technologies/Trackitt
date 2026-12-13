@@ -75,8 +75,15 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
+/** Payment alerts Trackitt holds back until the user checks them (possible fakes). */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE transactions ADD COLUMN review TEXT")
+    }
+}
+
 /** Every migration, oldest first. A schema change without one here fails loudly instead of wiping data. */
-val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+val ALL_MIGRATIONS = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
 
 @Database(
     entities = [
@@ -95,7 +102,7 @@ abstract class TrackittDatabase : RoomDatabase() {
     abstract fun payeeNameDao(): PayeeNameDao
 
     companion object {
-        const val VERSION = 8
+        const val VERSION = 9
 
         /** Oldest schema with a migration path; anything older would be wiped on open. */
         const val MIN_MIGRATABLE_VERSION = 3

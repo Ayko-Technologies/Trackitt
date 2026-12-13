@@ -69,6 +69,11 @@ class DetailViewModel(
         viewModelScope.launch { repository.setExcluded(transactionId, excluded) }
     }
 
+    /** The user checked a held payment and it's real. */
+    fun countHeld() {
+        viewModelScope.launch { repository.countHeld(transactionId) }
+    }
+
     fun markAsTransfer() {
         viewModelScope.launch { repository.markAsTransfer(transactionId) }
     }

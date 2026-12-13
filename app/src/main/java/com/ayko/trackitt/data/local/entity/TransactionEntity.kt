@@ -34,4 +34,26 @@ data class TransactionEntity(
     val isExcluded: Boolean = false,
     /** The phone number the SMS gave instead of a name; see PayeeNumber. */
     val payeeNumber: String? = null,
+    /** Why Trackitt left this out of totals until the user checks it, or that they did; see [Review]. */
+    val review: String? = null,
 )
+
+/**
+ * Money that might not be real: a payment alert can be faked, so some are kept out of totals
+ * (with isExcluded set) until the user says to count them.
+ */
+object Review {
+    /** Money in from a sender Trackitt doesn't know and the user hasn't counted before. */
+    const val UNKNOWN_SENDER = "unknown_sender"
+
+    /** From a sender made to look like a known bank or wallet. */
+    const val LOOKALIKE = "lookalike"
+
+    /** Money in that the account's balances before and after it say never arrived. */
+    const val BALANCE = "balance"
+
+    /** The user checked it and counted it; never held again. */
+    const val CONFIRMED = "confirmed"
+
+    fun isHeld(review: String?) = review != null && review != CONFIRMED
+}

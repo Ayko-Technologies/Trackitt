@@ -270,7 +270,8 @@ private fun SearchResultRow(
                 fontFamily = TrackittBodyFamily,
             )
             Text(
-                "${tx.category.label} · $dateFormatted",
+                "${tx.category.label} · $dateFormatted" +
+                    if (com.ayko.trackitt.data.local.entity.Review.isHeld(tx.review)) " · Not counted yet" else "",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = TrackittBodyFamily,

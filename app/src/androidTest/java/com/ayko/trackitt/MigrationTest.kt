@@ -11,6 +11,7 @@ import com.ayko.trackitt.data.local.MIGRATION_4_5
 import com.ayko.trackitt.data.local.MIGRATION_5_6
 import com.ayko.trackitt.data.local.MIGRATION_6_7
 import com.ayko.trackitt.data.local.MIGRATION_7_8
+import com.ayko.trackitt.data.local.MIGRATION_8_9
 import com.ayko.trackitt.data.local.TrackittDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -138,6 +139,27 @@ class MigrationTest {
             assertTrue(it.isNull(0))
         }
         db.execSQL("INSERT INTO payee_names (number, name) VALUES ('0240000001', 'Road Tech')")
+    }
+
+    @Test
+    fun migrate_8_to_9_keeps_transactions_counted() {
+        helper.createDatabase(dbName, 8).apply {
+            execSQL(
+                "INSERT INTO transactions (amount, fee, isIncome, category, merchant, reference, transactionId, " +
+                    "source, note, date, isFromSms, rawSms, needsClassification, balance, isOwnTransfer, " +
+                    "ownTransferDismissed, isExcluded, payeeNumber) VALUES (500.0, 0, 1, 'INCOME', 'KOFI MENSAH', NULL, " +
+                    "'gp_1', 'GhanaPay', NULL, 1786000000000, 1, 'You have received', 0, 1500.0, 0, 0, 0, NULL)"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 9, true, MIGRATION_8_9)
+
+        db.query("SELECT review, isExcluded FROM transactions").use {
+            assertTrue(it.moveToNext())
+            assertTrue(it.isNull(0))
+            assertEquals(0, it.getInt(1))
+        }
     }
 
     @Test

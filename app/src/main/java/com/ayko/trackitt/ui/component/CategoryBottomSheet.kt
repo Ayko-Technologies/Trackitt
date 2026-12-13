@@ -146,7 +146,7 @@ fun CategoryBottomSheet(
                             fontFamily = TrackittBodyFamily,
                         )
                         Text(
-                            dateFormatted,
+                            if (com.ayko.trackitt.data.local.entity.Review.isHeld(tx.review)) "$dateFormatted · Not counted yet" else dateFormatted,
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = TrackittBodyFamily,

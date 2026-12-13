@@ -12,6 +12,8 @@ data class ParsedTransaction(
     val source: String = "MTN MoMo",
     /** Account balance the SMS reported after this transaction, if any. */
     val balance: Double? = null,
+    /** Whether the sender is a provider Trackitt knows; decides whether money in is counted straight away. */
+    val senderKind: SenderKind = SenderKind.KNOWN,
 )
 
 data class ParsedReceipt(
