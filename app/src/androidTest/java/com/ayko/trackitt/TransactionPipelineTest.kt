@@ -148,9 +148,9 @@ class TransactionPipelineTest {
         val updated = repository.getById(1).first()!!
         assertEquals(TransactionCategory.FOOD, updated.category)
 
-        val mapping = db.merchantMappingDao().getMapping("efua sam")
-        assertNotNull(mapping)
-        assertEquals("FOOD", mapping!!.category)
+        // A person is paid for different things, so their category isn't remembered straight away
+        // (see RememberedCategories); only a business's is.
+        assertNull(db.merchantMappingDao().getMapping("efua sam"))
     }
 
     @Test
@@ -207,8 +207,8 @@ class TransactionPipelineTest {
 
         val billTx = transactions.find { it.merchant == "Bills.INV" }!!
         assertEquals(4510.00, billTx.amount, 0.01)
-        // "Bills.INV" is a generic MoMo merchant code, deliberately not in the dictionary.
-        assertEquals(TransactionCategory.OTHER, billTx.category)
+        // "Bills.INV" is MoMo's bill-payment merchant code, so it's filed under Bills.
+        assertEquals(TransactionCategory.BILLS, billTx.category)
     }
 
     @Test
