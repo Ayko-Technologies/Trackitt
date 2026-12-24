@@ -13,6 +13,8 @@ import androidx.core.app.NotificationCompat
 import com.ayko.trackitt.R
 import com.ayko.trackitt.MainActivity
 import com.ayko.trackitt.TrackittApplication
+import com.ayko.trackitt.data.local.entity.Review
+import com.ayko.trackitt.data.local.entity.TransactionEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,8 +43,9 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 grouped.forEach { (sender, body, smsTimestamp) ->
-                    val parsed = container.importSms(sender, body, smsTimestamp) ?: return@forEach
-                    showNotification(context, parsed)
+                    val inserted = container.importSms(sender, body, smsTimestamp) ?: return@forEach
+                    showNotification(context, inserted.stored)
+                    inserted.newlyFlagged.forEach { showNotification(context, it) }
                 }
             } finally {
                 pendingResult.finish()
@@ -50,7 +53,7 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun showNotification(context: Context, parsed: ParsedTransaction) {
+    private fun showNotification(context: Context, tx: TransactionEntity) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -62,20 +65,30 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(channel)
         }
 
-        val amountFormatted = String.format(Locale.US, "%.2f", parsed.amount)
-        val title = if (parsed.isIncome) "GH₵$amountFormatted received" else "GH₵$amountFormatted spent"
-        val text = "${if (parsed.isIncome) "From" else "To"} ${parsed.merchant}"
+        val amountFormatted = String.format(Locale.US, "%.2f", tx.amount)
+        val checkFirst = "Check your balance in your bank or wallet app before sending any money back."
+        val (title, text) = when (tx.review) {
+            Review.UNKNOWN_SENDER -> "GH₵$amountFormatted from ${tx.source} not counted yet" to
+                "Trackitt doesn't know this sender. $checkFirst"
+            Review.LOOKALIKE -> "GH₵$amountFormatted from ${tx.source} not counted yet" to
+                "This sender looks like ${SenderCheck.imitated(tx.source)?.name ?: "a bank or wallet"} but isn't. $checkFirst"
+            Review.BALANCE -> "GH₵$amountFormatted doesn't match your ${tx.source} balance" to
+                "Left out of your totals. $checkFirst"
+            else -> (if (tx.isIncome) "GH₵$amountFormatted received" else "GH₵$amountFormatted spent") to
+                "${if (tx.isIncome) "From" else "To"} ${tx.merchant}"
+        }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(buildLaunchAppPendingIntent(context))
             .setAutoCancel(true)
             .privateOnLockScreen(context, CHANNEL_ID, "New transaction")
             .build()
 
-        notificationManager.notify(parsed.transactionId.hashCode(), notification)
+        notificationManager.notify(tx.transactionId.hashCode(), notification)
     }
 
     private fun buildLaunchAppPendingIntent(context: Context): PendingIntent {

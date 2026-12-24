@@ -2,6 +2,7 @@ package com.ayko.trackitt
 
 import android.content.Context
 import com.ayko.trackitt.data.local.TrackittDatabase
+import com.ayko.trackitt.data.repository.SmsInsert
 import com.ayko.trackitt.data.repository.TransactionRepository
 import com.ayko.trackitt.domain.model.TransactionCategory
 import com.ayko.trackitt.service.categorization.DictionaryCategorizationService
@@ -111,11 +112,11 @@ class AppContainer(private val context: Context) {
     }
 
     /** Stores an SMS: a transaction when it is one, else a merchant receipt that may rename one. */
-    suspend fun importSms(sender: String?, body: String, smsTimestamp: Long, bulk: Boolean = false): ParsedTransaction? {
+    suspend fun importSms(sender: String?, body: String, smsTimestamp: Long, bulk: Boolean = false): SmsInsert? {
         if (!isSourceEnabled(sender)) return null
         val parsed = smsParser.parse(sender, body, smsTimestamp)
         if (parsed != null) {
-            return parsed.takeIf { repository.insertFromSms(it, bulk) }
+            return repository.insertFromSms(parsed, bulk)
         }
         smsParser.parseReceipt(sender, body, smsTimestamp)?.let { repository.recordReceipt(it) }
         return null

@@ -326,4 +326,27 @@ interface TransactionDao {
     @Query("UPDATE transactions SET isExcluded = :excluded WHERE id = :id")
     suspend fun updateExcluded(id: Long, excluded: Boolean)
 
+    @Query("UPDATE transactions SET review = :review, isExcluded = :excluded WHERE id = :id")
+    suspend fun updateReview(id: Long, review: String?, excluded: Boolean)
+
+    /** Money in from [source] the user counted, or counted before Trackitt started holding any back. */
+    @Query("""
+        SELECT COUNT(*) > 0 FROM transactions
+        WHERE source = :source AND isIncome = 1 AND (review IS NULL OR review = 'confirmed')
+    """)
+    suspend fun hasCountedIncomeFrom(source: String): Boolean
+
+    @Query("SELECT * FROM transactions WHERE source = :source AND review = :review")
+    suspend fun getHeldFrom(source: String, review: String): List<TransactionEntity>
+
+    @Query("""
+        SELECT * FROM transactions
+        WHERE isFromSms = 1 AND balance IS NOT NULL AND (:source IS NULL OR source = :source)
+        ORDER BY source, date
+    """)
+    suspend fun getWithBalance(source: String?): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions WHERE review IS NOT NULL AND review != 'confirmed' ORDER BY date DESC")
+    fun observeHeld(): Flow<List<TransactionEntity>>
+
 }

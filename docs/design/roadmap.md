@@ -139,7 +139,7 @@ Coverage in Ghana isn't finished either:
   - wallets and payment services: G-Money, Hubtel, Chipper, Kowri, Juni, Slydepay.
 
   AT Money and direct Zeepay alerts are handled in code but have also never been seen in real messages. Collect redacted samples from users in Ghana, using the same redaction tool and fixtures as for new countries, and add a fixture for each.
-- **Spoofed sender IDs.** Fraudsters use near-copies of real sender IDs (for example extra words or a country suffix). Today only senders that are personal phone numbers are rejected. Add a check that flags senders that resemble a known provider but don't match exactly, so fake alerts don't become transactions.
+- **Spoofed sender IDs.** See [Fake payment alerts](#fake-payment-alerts).
 - **Time zones.** Message dates are read in the phone's time zone. Region packs should record each provider's time zone, and transactions should keep the time zone they happened in, so travellers and cross-border accounts show correct days.
 - **Reversals.** A reversal message that cites the original transaction's code should be linked to it, so the pair cancels out instead of showing as a new credit.
 - **Format details for the region packs**, from public examples:
@@ -153,6 +153,28 @@ Coverage in Ghana isn't finished either:
   Each region pack's fixtures should include these.
 - **Free promotional filter in India.** Since May 2025, sender IDs end in -P (promotional), -S (service), -T (transactional) or -G (government). The India pack should skip -P senders outright.
 - **Amounts in emails** use the same before-or-after currency patterns as SMS. The Share to Trackitt path reuses the same amount rules.
+
+### Fake payment alerts
+
+A common scam: someone sends a text that looks like a MoMo or bank alert ("You have received GHS 500…"), then calls to say it was a mistake and asks for the money back. If Trackitt counted that text, it would back up the lie. Trackitt shows what messages say, not what the bank holds, so it should never make a fake alert look real.
+
+How Trackitt handles them:
+
+1. **Phone-number senders are never counted.** A sender of 9 or more digits is a person, so a fake alert from an ordinary number never becomes a transaction or a receipt.
+2. **Lookalike sender names.** Fraudsters use near-copies of real sender IDs: extra words, a country suffix, punctuation, digits for letters, or a letter changed ("MoMo-Alert", "MobileMoneyGH", "M0BILEMONEY", "MobileMony"). `SenderCheck` spots a sender that resembles a known provider without matching it. Money in from it is held (item 4) with a warning that names the provider it imitates.
+3. **Short numeric senders.** Senders of 3 to 8 digits pass the phone-number check, so each one is treated as its own unknown sender rather than all sharing one "SMS" name.
+4. **Money in from unknown senders waits for a yes.** When "new banks and wallets automatically" finds money in from a sender Trackitt doesn't know, and the user has never counted money from it, it's saved but left out of totals and marked "Not counted yet", on Home, in lists and on the payment. "It's real, count it" counts it and every other held payment from that sender, and trusts the sender from then on. Money out is counted as before: it can't fool anyone into sending money.
+5. **Balance-chain check.** Every real alert states the balance afterwards, so consecutive alerts from one account add up (`BalanceReconciler` already uses this to spot missed messages). A fake alert under a real sender ID can't add up. Money in is left out of totals, with a notification, when:
+   - its stated balance breaks the chain on both sides;
+   - the real alerts either side add up without it;
+   - its balance follows from no other alert of that account within two days, so a real alert that arrived out of order isn't flagged.
+
+   It works even when the sender ID is an exact copy, which no app can tell apart from the real one. It needs the next real alert, so the newest alert can't be judged until another arrives. On six months of real alerts it flagged nothing; it caught 93% of fake deposits slipped in between them (the rest had invented balances that happened to fit).
+6. **Say it plainly.** Every held payment, its notification and the website FAQ say: check your balance in your bank or wallet app, or by USSD, before sending back money "sent by mistake".
+
+Not possible on Android: proving that an SMS really came from the provider. Sender IDs aren't authenticated, so the balance chain and the user's own balance check are the real defence.
+
+Later: catch a fake before the next real alert arrives. When money in states a balance that doesn't follow from the previous alert, ask the user to check it. A missed SMS causes the same break, so this is a question, not a hold.
 
 ### Contributor workflow
 
@@ -712,12 +734,19 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Rule-file format, once the regions show a common shape (Parsers)
 - [ ] "Request your bank" button and issue template (Product features)
 - [ ] Collect redacted samples and add fixtures for untested Ghanaian banks and wallets (Ghana coverage)
-- [ ] Guard against spoofed sender IDs that resemble real providers (Ghana coverage)
 - [ ] Time zones per provider and per transaction (Ghana coverage)
 - [ ] Link reversal messages to their original transaction (Ghana coverage)
 - [ ] Format details in region-pack fixtures: bare "N" naira, TZS without decimals, glued advert text, two balances, malformed numbers, more date styles (Ghana coverage)
 - [ ] India pack: skip promotional (-P) senders (Ghana coverage)
 - [ ] Regional category labels: relabel or hide categories per region (Parsers)
+
+**Fake payment alerts**
+- [x] Guard against spoofed sender IDs that resemble real providers (Fake payment alerts)
+- [x] Treat short numeric senders like unknown senders (Fake payment alerts)
+- [x] Money in from unknown senders waits for "Count it", which trusts the sender (Fake payment alerts)
+- [x] Balance-chain check: leave out money in that the balances before and after contradict (Fake payment alerts)
+- [x] "Check your balance before sending money back" in the app and the website FAQ (Fake payment alerts)
+- [ ] Catch a fake before the next real alert arrives (Fake payment alerts)
 
 **Capture without SMS**
 - [ ] Product flavours: full and no-SMS (Google Play)

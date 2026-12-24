@@ -1,5 +1,6 @@
 package com.ayko.trackitt.service.accounts
 
+import com.ayko.trackitt.data.local.entity.Review
 import com.ayko.trackitt.data.local.entity.TransactionEntity
 import kotlin.math.abs
 
@@ -27,7 +28,7 @@ object BalanceReconciler {
 
     fun reconcile(transactions: List<TransactionEntity>): List<AccountBalance> =
         transactions
-            .filter { it.isFromSms && it.balance != null }
+            .filter { it.isFromSms && it.balance != null && !Review.isHeld(it.review) }
             .groupBy { it.source }
             .map { (source, items) -> reconcileAccount(source, items.sortedWith(compareBy({ it.date }, { it.id }))) }
             .sortedByDescending { it.asOf }
@@ -41,6 +42,40 @@ object BalanceReconciler {
         val latest = items.last()
         return AccountBalance(source, latest.balance!!, latest.date, gaps)
     }
+
+    /**
+     * Money in that never arrived: a fake alert sent under the provider's real sender ID. Its stated
+     * balance breaks the chain on both sides, the real alerts either side add up without it, and its
+     * balance follows from no other alert of that account within two days (so a real alert that
+     * merely arrived out of order isn't flagged). Needs the next real alert, so the newest can't be judged.
+     */
+    fun suspects(transactions: List<TransactionEntity>): List<TransactionEntity> =
+        transactions
+            .filter { it.isFromSms && it.balance != null && !Review.isHeld(it.review) }
+            .groupBy { it.source }
+            .values
+            .flatMap { items ->
+                val chain = items.sortedWith(compareBy({ it.date }, { it.id }))
+                chain.indices.drop(1).dropLast(1).mapNotNull { i ->
+                    val (previous, candidate, next) = Triple(chain[i - 1], chain[i], chain[i + 1])
+                    candidate.takeIf {
+                        it.isIncome && it.review != Review.CONFIRMED &&
+                            it.amount > tolerance(next) &&
+                            !fits(previous.balance!!, it) &&
+                            !fits(it.balance!!, next) &&
+                            fits(previous.balance, next) &&
+                            chain.none { other -> other !== it && connects(it, other) }
+                    }
+                }
+            }
+
+    private fun fits(previousBalance: Double, current: TransactionEntity) =
+        abs(unexplained(previousBalance, current)) <= tolerance(current)
+
+    private fun connects(a: TransactionEntity, b: TransactionEntity) =
+        abs(a.date - b.date) <= SUSPECT_WINDOW_MILLIS && (fits(a.balance!!, b) || fits(b.balance!!, a))
+
+    private const val SUSPECT_WINDOW_MILLIS = 2L * 24 * 60 * 60 * 1000
 
     private fun unexplained(previousBalance: Double, current: TransactionEntity): Double {
         val change = if (current.isIncome) current.amount else -current.amount

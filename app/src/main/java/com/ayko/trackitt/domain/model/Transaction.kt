@@ -18,4 +18,6 @@ data class Transaction(
     val isOwnTransfer: Boolean = false,
     val isExcluded: Boolean = false,
     val payeeNumber: String? = null,
+    /** See [com.ayko.trackitt.data.local.entity.Review]. */
+    val review: String? = null,
 )

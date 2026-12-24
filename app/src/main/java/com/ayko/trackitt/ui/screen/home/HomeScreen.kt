@@ -100,6 +100,7 @@ fun HomeScreen(
         .filter { showIncome || it.category != com.ayko.trackitt.domain.model.TransactionCategory.INCOME }
     val smsGranted by viewModel.smsPermissionGranted.collectAsStateWithLifecycle()
     val balances by viewModel.balances.collectAsStateWithLifecycle(initialValue = emptyList())
+    val held by viewModel.held.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val monthName by viewModel.currentMonthName.collectAsStateWithLifecycle(initialValue = "")
     val currentYear by viewModel.currentYear.collectAsStateWithLifecycle(initialValue = 2026)
@@ -317,6 +318,34 @@ fun HomeScreen(
                     },
                     onDismiss = { dismissRecap(year) },
                 )
+            }
+
+            // Money in that might be a fake alert: say so before anyone sends money "back".
+            held.firstOrNull()?.let { newest ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(16.dp))
+                        .clickable { onTransactionTap(newest.id) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Text(
+                        text = if (held.size == 1) {
+                            "GH₵${String.format(java.util.Locale.US, "%,.2f", newest.amount)} from ${newest.source} isn't counted yet. " +
+                                "Check your balance before sending any money back."
+                        } else {
+                            "${held.size} payments aren't counted yet. Check your balance before sending any money back."
+                        },
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Check", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
+                }
             }
 
             // SMS permission card

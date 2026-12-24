@@ -1,5 +1,7 @@
 package com.ayko.trackitt.ui.screen.detail
 
+import com.ayko.trackitt.data.local.entity.Review
+import com.ayko.trackitt.service.sms.SenderCheck
 import com.ayko.trackitt.ui.component.CATEGORY_CELL_MIN_WIDTH
 import com.ayko.trackitt.ui.component.sheetMaxWidth
 import com.ayko.trackitt.ui.component.TrackittAlertDialog
@@ -71,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ayko.trackitt.domain.model.Transaction
 import com.ayko.trackitt.domain.model.TransactionCategory
 import com.ayko.trackitt.ui.component.CookieIcon
 import com.ayko.trackitt.ui.component.DisplayNumber
@@ -247,7 +250,9 @@ fun DetailScreen(
             }
         }
 
-        if (tx.isExcluded) {
+        if (Review.isHeld(tx.review)) {
+            HeldBanner(tx, onCount = { viewModel.countHeld() }, onDelete = { viewModel.delete() })
+        } else if (tx.isExcluded) {
             StatusBanner(
                 text = "Left out of your totals.",
                 action = "Include",
@@ -474,6 +479,44 @@ private fun EditableRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp),
         )
+    }
+}
+
+@Composable
+private fun HeldBanner(tx: Transaction, onCount: () -> Unit, onDelete: () -> Unit) {
+    val why = when (tx.review) {
+        Review.LOOKALIKE ->
+            "This sender looks like ${SenderCheck.imitated(tx.source)?.name ?: "a bank or wallet"} but isn't. Fake payment alerts are often sent this way."
+        Review.BALANCE ->
+            "Your ${tx.source} balances before and after this message don't include it, so the money may never have arrived."
+        else -> "Trackitt doesn't know ${tx.source} yet, and payment alerts can be faked."
+    }
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(16.dp))
+            .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
+    ) {
+        Text(
+            "Not counted yet",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        Text(
+            "$why Check your balance in your bank or wallet app before sending any money back.",
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(top = 4.dp, end = 8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onDelete) { Text("Delete", fontSize = 13.sp) }
+            TextButton(onClick = onCount) {
+                Text(if (tx.review == Review.BALANCE) "It arrived, count it" else "It's real, count it", fontSize = 13.sp)
+            }
+        }
     }
 }
 

@@ -25,7 +25,8 @@ class SmsTransactionParser(
             return specific.copy(source = provider!!.name, balance = specific.balance ?: generic.balanceOf(body))
         }
 
-        return generic.parse(body, smsTimestamp, provider ?: SmsProviders.unknown(sender))
+        val parsed = generic.parse(body, smsTimestamp, provider ?: SmsProviders.unknown(sender)) ?: return null
+        return if (provider != null) parsed else parsed.copy(senderKind = SenderCheck.kind(sender))
     }
 
     /** For an SMS that [parse] rejected: a merchant receipt worth matching to a wallet transaction. */
