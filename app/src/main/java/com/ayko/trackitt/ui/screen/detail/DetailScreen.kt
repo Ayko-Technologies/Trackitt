@@ -1,5 +1,22 @@
 package com.ayko.trackitt.ui.screen.detail
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import com.ayko.trackitt.ui.component.BannerEnter
+import com.ayko.trackitt.ui.component.BannerExit
+import com.ayko.trackitt.ui.component.Haptics
+import com.ayko.trackitt.ui.component.scalePressEffect
+import kotlinx.coroutines.delay
 import com.ayko.trackitt.data.local.entity.Review
 import com.ayko.trackitt.service.sms.SenderCheck
 import com.ayko.trackitt.ui.component.CATEGORY_CELL_MIN_WIDTH
@@ -118,6 +135,7 @@ fun DetailScreen(
     }
 
     val tx = transaction ?: return
+    val view = LocalView.current
 
     val category = tx.category
     val dateFormatted = SimpleDateFormat("MMM d · h:mm a", Locale.US).format(Date(tx.date))
@@ -140,7 +158,10 @@ fun DetailScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { viewModel.delete() }) {
+            IconButton(onClick = {
+                Haptics.warning(view)
+                viewModel.delete()
+            }) {
                 Icon(Icons.Filled.Delete, contentDescription = "Delete", modifier = Modifier.size(22.dp))
             }
             Box {
@@ -250,9 +271,45 @@ fun DetailScreen(
             }
         }
 
-        if (Review.isHeld(tx.review)) {
-            HeldBanner(tx, onCount = { viewModel.countHeld() }, onDelete = { viewModel.delete() })
-        } else if (tx.isExcluded) {
+        val isHeld = Review.isHeld(tx.review)
+        // Counting a held payment shows a tick for a moment, then the notice folds away.
+        var counted by remember(tx.id) { mutableStateOf(false) }
+        var showTick by remember(tx.id) { mutableStateOf(false) }
+        // The notice keeps its wording while it changes, even though the payment no longer needs it.
+        val heldTx = remember(tx.id) { arrayOf(tx) }
+        if (isHeld) heldTx[0] = tx
+        LaunchedEffect(showTick) {
+            if (showTick) {
+                delay(1400)
+                showTick = false
+            }
+        }
+        AnimatedVisibility(visible = (isHeld && !counted) || showTick, enter = BannerEnter, exit = BannerExit) {
+            AnimatedContent(
+                targetState = counted,
+                transitionSpec = { fadeIn(tween(220)).togetherWith(fadeOut(tween(120))).using(SizeTransform(clip = false)) },
+                label = "countIt",
+            ) { done ->
+                if (done) {
+                    CountedBanner()
+                } else {
+                    HeldBanner(
+                        heldTx[0],
+                        onCount = {
+                            Haptics.success(view)
+                            counted = true
+                            showTick = true
+                            viewModel.countHeld()
+                        },
+                        onDelete = {
+                            Haptics.warning(view)
+                            viewModel.delete()
+                        },
+                    )
+                }
+            }
+        }
+        AnimatedVisibility(visible = !isHeld && !showTick && tx.isExcluded, enter = BannerEnter, exit = BannerExit) {
             StatusBanner(
                 text = "Left out of your totals.",
                 action = "Include",
@@ -293,7 +350,7 @@ fun DetailScreen(
             OutlinedButton(
                 onClick = { if (tx.isOwnTransfer) viewModel.unlinkOwnTransfer() else viewModel.markAsTransfer() },
                 shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.weight(1f).height(40.dp),
+                modifier = Modifier.weight(1f).height(40.dp).scalePressEffect(),
             ) {
                 Icon(Icons.Filled.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
@@ -308,7 +365,7 @@ fun DetailScreen(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.weight(1.2f).height(40.dp),
+                modifier = Modifier.weight(1.2f).height(40.dp).scalePressEffect(),
             ) {
                 Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
@@ -517,6 +574,41 @@ private fun HeldBanner(tx: Transaction, onCount: () -> Unit, onDelete: () -> Uni
                 Text(if (tx.review == Review.BALANCE) "It arrived, count it" else "It's real, count it", fontSize = 13.sp)
             }
         }
+    }
+}
+
+@Composable
+private fun CountedBanner() {
+    // The tick pops in a beat after the banner changes colour.
+    val tick = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(80)
+        tick.animateTo(1f, tween(320, easing = CubicBezierEasing(0.175f, 0.885f, 0.32f, 1.275f)))
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(24.dp)
+                .graphicsLayer { scaleX = tick.value; scaleY = tick.value; alpha = tick.value.coerceIn(0f, 1f) }
+                .background(MaterialTheme.colorScheme.primary, CircleShape),
+        ) {
+            Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "Counted in your totals.",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
     }
 }
 

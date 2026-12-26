@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ayko.trackitt.service.sms.SmsAccess
 import com.ayko.trackitt.service.sms.SmsAccessHelp
@@ -85,6 +86,7 @@ import com.ayko.trackitt.data.local.entity.BudgetEntity
 import com.ayko.trackitt.service.sms.SmsBackfillWorker
 import com.ayko.trackitt.ui.component.CookieIcon
 import com.ayko.trackitt.ui.component.scalePressEffect
+import com.ayko.trackitt.ui.component.Haptics
 import com.ayko.trackitt.ui.theme.CatFoodBg
 import com.ayko.trackitt.ui.theme.CatFoodFg
 import com.ayko.trackitt.ui.theme.CatGroceriesFg
@@ -900,8 +902,10 @@ private fun BackfillingStep(onDone: () -> Unit) {
         }
     }
 
+    val view = LocalView.current
     LaunchedEffect(finished) {
         if (finished) {
+            Haptics.success(view)
             delay(1500)
             onDone()
         }

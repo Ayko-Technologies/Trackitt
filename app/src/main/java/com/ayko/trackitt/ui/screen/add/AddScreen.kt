@@ -3,8 +3,13 @@ package com.ayko.trackitt.ui.screen.add
 import com.ayko.trackitt.ui.component.CATEGORY_CELL_MIN_WIDTH
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -32,6 +37,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,6 +67,10 @@ import com.ayko.trackitt.domain.model.TransactionCategory
 import com.ayko.trackitt.ui.component.CalculatorPad
 import com.ayko.trackitt.ui.component.CookieIcon
 import com.ayko.trackitt.ui.component.DisplayNumber
+import com.ayko.trackitt.ui.component.Haptics
+import com.ayko.trackitt.ui.component.rememberReduceMotion
+import com.ayko.trackitt.ui.component.scalePressEffect
+import kotlinx.coroutines.delay
 import com.ayko.trackitt.ui.theme.FrauncesFamily
 import com.ayko.trackitt.ui.theme.TrackittBodyFamily
 
@@ -81,7 +92,16 @@ fun AddScreen(
 
     var step by remember { mutableStateOf(AddStep.AMOUNT) }
 
-    LaunchedEffect(saved) { if (saved) onSave() }
+    val view = LocalView.current
+    val reduceMotion = rememberReduceMotion()
+    LaunchedEffect(saved) {
+        if (saved) {
+            Haptics.success(view)
+            // Let the tick land before the screen closes.
+            if (!reduceMotion) delay(420)
+            onSave()
+        }
+    }
 
     BackHandler(enabled = step != AddStep.AMOUNT) {
         step = when (step) {
@@ -159,6 +179,7 @@ fun AddScreen(
                     category = selectedCategory,
                     note = note,
                     onNoteChange = { viewModel.note.value = it },
+                    saved = saved,
                     onSave = { viewModel.save() },
                 )
             }
@@ -232,6 +253,7 @@ private fun AmountDisplay(amount: String, modifier: Modifier) {
             DisplayNumber(
                 value = amount.toDoubleOrNull() ?: 0.0,
                 sizeSp = 52f,
+                roll = false,
             )
         }
 
@@ -381,6 +403,7 @@ private fun ColumnScope.ConfirmContent(
     category: TransactionCategory?,
     note: String,
     onNoteChange: (String) -> Unit,
+    saved: Boolean,
     onSave: () -> Unit,
 ) {
     Column(
@@ -438,16 +461,38 @@ private fun ColumnScope.ConfirmContent(
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .height(56.dp)
             .clip(RoundedCornerShape(16.dp))
+            .scalePressEffect()
             .background(MaterialTheme.colorScheme.primary)
-            .clickable { onSave() },
+            .clickable(enabled = !saved) { onSave() },
     ) {
-        Text(
-            "Save expense",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = TrackittBodyFamily,
-            color = MaterialTheme.colorScheme.onPrimary,
-        )
+        // Saved: the label gives way to a tick that pops in.
+        AnimatedContent(
+            targetState = saved,
+            transitionSpec = {
+                (scaleIn(tween(280, easing = PopEasing), initialScale = 0.4f) + fadeIn(tween(120)))
+                    .togetherWith(fadeOut(tween(90)) + scaleOut(tween(120), targetScale = 0.9f))
+                    .using(SizeTransform(clip = false))
+            },
+            contentAlignment = Alignment.Center,
+            label = "saveTick",
+        ) { done ->
+            if (done) {
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = "Saved",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(28.dp),
+                )
+            } else {
+                Text(
+                    "Save expense",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = TrackittBodyFamily,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        }
     }
 }
 
@@ -519,3 +564,6 @@ private fun evaluateExpression(expr: String): Double? {
     }
     return result
 }
+
+/** A small overshoot, for a tick that lands. */
+private val PopEasing = CubicBezierEasing(0.175f, 0.885f, 0.32f, 1.275f)

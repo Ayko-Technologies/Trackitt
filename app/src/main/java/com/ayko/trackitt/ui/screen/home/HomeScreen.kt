@@ -1,5 +1,9 @@
 package com.ayko.trackitt.ui.screen.home
 
+import androidx.compose.animation.AnimatedVisibility
+import com.ayko.trackitt.ui.component.BannerEnter
+import com.ayko.trackitt.ui.component.BannerExit
+import com.ayko.trackitt.ui.component.scalePressEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -309,7 +313,11 @@ fun HomeScreen(
             }
 
             // The year's recap, offered through December and January until opened or dismissed.
-            recapYear?.takeUnless { it in dismissedRecaps }?.let { year ->
+            val recapShown = recapYear?.takeUnless { it in dismissedRecaps }
+            val lastRecap = remember { object { var value = recapShown } }
+            if (recapShown != null) lastRecap.value = recapShown
+            AnimatedVisibility(visible = recapShown != null, enter = BannerEnter, exit = BannerExit) {
+                val year = recapShown ?: lastRecap.value ?: return@AnimatedVisibility
                 RecapBanner(
                     year = year,
                     onOpen = {
@@ -321,7 +329,12 @@ fun HomeScreen(
             }
 
             // Money in that might be a fake alert: say so before anyone sends money "back".
-            held.firstOrNull()?.let { newest ->
+            // Keeps the last notice on screen while it folds away.
+            val lastHeld = remember { object { var value = held } }
+            if (held.isNotEmpty()) lastHeld.value = held
+            AnimatedVisibility(visible = held.isNotEmpty(), enter = BannerEnter, exit = BannerExit) {
+                val shown = held.ifEmpty { lastHeld.value }
+                val newest = shown.firstOrNull() ?: return@AnimatedVisibility
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -332,11 +345,11 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text(
-                        text = if (held.size == 1) {
+                        text = if (shown.size == 1) {
                             "GH₵${String.format(java.util.Locale.US, "%,.2f", newest.amount)} from ${newest.source} isn't counted yet. " +
                                 "Check your balance before sending any money back."
                         } else {
-                            "${held.size} payments aren't counted yet. Check your balance before sending any money back."
+                            "${shown.size} payments aren't counted yet. Check your balance before sending any money back."
                         },
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
@@ -349,7 +362,7 @@ fun HomeScreen(
             }
 
             // SMS permission card
-            if (!smsGranted) {
+            AnimatedVisibility(visible = !smsGranted, enter = BannerEnter, exit = BannerExit) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -379,7 +392,7 @@ fun HomeScreen(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                         ),
-                        modifier = Modifier.height(32.dp),
+                        modifier = Modifier.height(32.dp).scalePressEffect(),
                     ) {
                         Text("Grant", fontSize = 12.sp)
                     }
