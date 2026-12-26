@@ -1,6 +1,6 @@
 # Trackitt roadmap
 
-Status: proposal for discussion, December 2026. Nothing here is built yet, and none of it touches the v0.2.x line or the 23 December Ghana launch. Once agreed, each item in the issue list at the end becomes a GitHub issue, and they're worked through one by one.
+Status: agreed, December 2026. The decisions are settled (see "Decisions" near the end), each item in the issue list is a GitHub issue, and they're worked through one by one. Done so far: the website at trackitt.app and the fake payment alert checks.
 
 The doc covers two things:
 - **Taking Trackitt beyond Ghana:** new countries, contributed parsers, currencies, Play, iOS and the privacy model.
@@ -18,7 +18,7 @@ The recommendation, in order:
 4. **Apply for Google Play's SMS exception with the full app.** A comparable open-source SMS tracker we researched is on Play with SMS access. Keep a no-SMS version as the fallback rather than the plan.
 5. **Support multiple currencies.** Keep every amount in its own currency, with totals per currency or converted by rates the user can see. This also fixes Ghana today: dollar-account alerts are currently dropped.
 6. **Add "Share to Trackitt"** for SMS and alert emails. It's a fallback for people who won't grant SMS access and for banks that only email.
-7. **iOS is feasible but comes later.** A comparable app already ships on iPhone through Shortcuts, and having a Mac removes the main blocker. It still can't import past messages and is a second app to build (10–16 weeks). Revisit once Android has traction abroad.
+7. **iOS is feasible but comes later.** A comparable app already ships on iPhone through Shortcuts, and having a Mac removes the main blocker. It still can't import past messages and is a second app to build (10–16 weeks). Decided: wait until Android has traction abroad.
 
 About 4–5 months of one developer's time gets Kenya and one more market on a solid base.
 
@@ -446,13 +446,13 @@ Start with TestFlight for friends and family. In the EU, alternative app marketp
 
 **Paste and share.** Besides the Shortcuts automation, people can long-press an SMS, copy it and paste it into Trackitt, or share it from Messages. This is the same Share to Trackitt path as on Android, and works for one-off messages and older ones.
 
-**Recommendation:** extract `:parser-core` now, since it helps Android anyway and is the shared base iOS would need. Start the iOS app once international Android use shows it's worth 3–4 months. If the maintainer wants an earlier signal, build a small proof of concept first (1–2 weeks): Shortcuts passes a message to an App Intent, the shared parser reads it, and the result shows in a single list screen.
+**Recommendation:** extract `:parser-core` now, since it helps Android anyway and is the shared base iOS would need. Decided: no iOS work, not even the 1–2 week proof of concept, until international Android use shows it's worth 3–4 months. When that happens, the proof of concept comes first: Shortcuts passes a message to an App Intent, the shared parser reads it, and the result shows in a single list screen.
 
 ## Protecting the name
 
 Copies are a real risk for an app people trust with their money. A fake "Trackitt" that sends data to a server would be a perfect scam. On the App Store, several unrelated money apps share one common-word name, which nobody can protect. Apple bans copycat apps (guidelines 4.1 and 5.2) but mostly acts on complaints, and acts readily only on registered trademarks.
 
-- **Register "Trackitt" as a trademark in Ghana** with the Registrar-General's Department, and later in each country Trackitt expands to. "Trackitt" is distinctive, which makes it registrable and enforceable on both stores.
+- **A Ghana trademark for "Trackitt": not now.** Decided to revisit later (#95). When it happens, it's filed with the Registrar-General's Department, and later in each country Trackitt expands to. "Trackitt" is distinctive, which makes it registrable and enforceable on both stores.
 - **Reserve the name on the stores early.**
   - Create the App Store Connect record before an iPhone version exists; it needs the developer account.
   - Claim the Play listing when the Play submission starts.
@@ -528,12 +528,21 @@ Gaps in how own transfers and remembered categories work today:
 
 ## Product features for Ghana now
 
-These came from studying other money apps' onboarding, home, planning and settings screens. None exist in Trackitt yet. Most matter in Ghana today, before any new country.
+These came from studying other money apps' onboarding, home, planning and settings screens. None exist in Trackitt yet. Most matter in Ghana today, before any new country. Decided: the first batch is 1–4 (payday budget month, hide amounts, money lent and borrowed, recurring payments).
 
 1. **Budget month starts on payday.** The user picks the day their budget month starts (for example the 25th), because many salaries land before month-end and a calendar month splits one pay period in two. Home, budgets and insights use that cycle, and Home shows "28 days left".
 2. **Hide amounts.** An eye button on Home turns totals and balances into "••••", for using the app in public (trotro, church, the office). It's remembered until switched back. Notifications need the same care: if the phone shows full notification content on the lock screen, Trackitt's budget and new-payment notifications show amounts there. Add a setting to leave amounts out of notifications.
 3. **Money lent and borrowed.** Mark a payment as a loan to or from someone, see who owes what, and mark it repaid. Lending to family and friends is common, and today it's just a transfer.
-4. **Recurring payments.** Rent, school fees, data bundles and subscriptions are detected or set up by hand. Due dates are shown, and cash ones can be added automatically.
+4. **Recurring payments.** Rent, school fees, data bundles and subscriptions are detected or set up by hand. Due dates are shown, and cash ones can be added automatically. **The screen is a wall calendar, and this interaction is required, not optional:**
+   - **Header:** a big total, "₵X left to pay this month". On any other month it reads "₵X due in February".
+   - **The calendar is drawn as a wall calendar:** a white card with a row of spiral binding rings along its top edge, the month and year, and arrows to move between months.
+   - **Each due date shows the payment's icon** as a small rounded tile in that day's cell, with the day number as a small badge on its corner. A payment already made this month gets a small green tick. Today is a filled dark circle.
+   - **Changing month flips the page.** Tapping an arrow or swiping turns the current month's page up and over the rings, as when you flip a wall calendar, with the next month already underneath. It's a real rotation around the top edge, with shading as the page lifts, in about 450ms. Going back flips the page down again.
+   - **The new month settles in:** its icons pop in with a small overshoot, a few milliseconds apart. The total rolls digit by digit to the new month's amount, and its label crossfades ("left to pay this month" becomes "due in February").
+   - **"Upcoming" sits below the calendar:** the next payments in date order, with icon, name, date and amount. Rows slide to their new places when the month changes.
+   - **Tapping an icon** opens that payment.
+   - **With "Remove animations" on,** the page crossfades instead of flipping and the total changes without rolling.
+   - **Icons:** Trackitt has no internet access, so icons are bundled or drawn: category icons, or the payee's initial on a coloured tile. Never downloaded logos.
 5. **Groups for events.** Tag payments from different categories to a wedding, funeral, trip or project, and see the event's total.
 6. **Onboarding that says what's coming.** The first screen lists the steps ahead (your currency, SMS access, the first scan, notifications) and asks for the home currency, defaulting from the region. It ties in with "Multiple currencies" and "Try it with example data".
 7. **"Didn't find your bank? Request it."** When a scan finds nothing, or a sender keeps failing to parse, offer a button that opens a ready-made "add my bank or wallet" request. The request asks for a sample message run through the redaction tool first. It feeds the contributor workflow.
@@ -543,7 +552,7 @@ These came from studying other money apps' onboarding, home, planning and settin
 11. **Monthly and yearly PDF reports**, saved or shared by the user.
 12. **Merge duplicate accounts**, for when the same wallet or bank shows up under two names.
 13. **Savings goals.** A target amount and date, with progress taken from a chosen account or category.
-14. **A mascot, used consistently.** Other apps use one character as the logo mark, the AI button and empty states (including a sad face when there's no budget). Trackitt's version is the "cookie with moods" proposal on the website design board. It needs a decision first.
+14. **A mascot, used consistently.** Other apps use one character as the logo mark, the AI button and empty states (including a sad face when there's no budget). Trackitt's version is the "cookie with moods" proposal on the website design board. Decided: the cookie gets a face.
 
 ## On-device AI
 
@@ -565,7 +574,8 @@ A Pro tier is allowed in the main edition, as long as the core stays free: readi
   - goals;
   - downloadable AI models.
 - **Honest framing works.** One app says "Built by a solo dev — Pro funds what's next", which reads as trustworthy rather than pushy.
-- Decision 7 below covers what goes in Pro and when.
+- **When Pro comes, its upgrade screen is animated with the same care** as onboarding: a short, lively preview of what Pro adds, never a wall that blocks the core.
+- **Decided: no Pro yet.** What goes in it is decided once the on-device AI features and reports exist. Until then, donations or sponsorship.
 
 ## Backups
 
@@ -582,8 +592,8 @@ The website is the link people share and the page search engines find. Its job i
 **Done:** a website design system in Paper (the trackitt file, "Website — Design System" page). It covers colour, type, shapes, components, voice, page rules and the share card, all built from the app's own palette, fonts and shapes. Its copy and some rules were written Ghana-first: GH₵ examples, `lang="en-GH"`, phone-share figures for Ghana. It needs a pass to split what's international from what belongs on `/gh`.
 
 **To do:**
-1. **Page designs in Paper**, then the build. The maintainer is supplying the design direction.
-2. **Decide the mascot** ("Give the cookie a face?").
+1. **Page designs in Paper**, then the build. Done: the site is live at trackitt.app.
+2. **The mascot** is decided: the cookie gets a face. It still has to be drawn and used on the site.
 3. **Site structure:**
 
    | Route | Audience | Content |
@@ -620,7 +630,7 @@ The website is the link people share and the page search engines find. Its job i
     - **Language tags:** `lang="en"` on international pages and `lang="en-GH"` on `/gh`. `hreflang` links tie each country route to the international page, with `x-default` pointing to `/`.
     - **Structured data:** SoftwareApplication data (free, Android 8+), with supported countries listed as they're added.
     - **Share images:** one 1200×630 image per route, each under 300 KB so WhatsApp shows it. The international one says "See where your money went"; the Ghana one "See where your MoMo went".
-12. **Where it lives.** No domain, hosting or deployment without the maintainer's go-ahead. A `.com.gh` domain no longer fits an international site; `/gh` covers Ghana. The options:
+12. **Where it lives.** Decided and done: its own domain, trackitt.app, hosted on Vercel and deployed from GitHub Actions. The options that were weighed are kept below for the record. A `.com.gh` domain no longer fits an international site; `/gh` covers Ghana. The options:
 
     | Option | For | Against |
     |---|---|---|
@@ -628,14 +638,14 @@ The website is the link people share and the page search engines find. Its job i
     | A subdomain of Ayko's domain | Free; clearly from Ayko; own pages and sitemap | A longer link to share |
     | Its own domain (`.com` or `.app`) | Short and memorable; best for sharing and search; works for every country | A yearly cost; must be renewed, or a scammer could take it |
 
-    Recommendation: its own short international domain, served free from GitHub Pages in this repo, so the site's history is public like the code.
+    The site's source stays in this repo, so its history is public like the code.
 13. **Ongoing SEO**, in small steps:
     - **International:** one helpful article a month on topics that travel, such as tracking spending from SMS, a private budget app with no account, and what a money app can see on your phone.
     - **Ghana (`/gh`):** one article or FAQ a week, such as MoMo fees explained, budgeting on a salary that comes early, tracking susu and lending to family, and reading your MoMo statement.
     - **A monthly Search Console check per route:** what people searched, which pages they found, any errors.
     - **Starting phrases:** internationally "SMS expense tracker", "mobile money tracker" and "private budget app"; on `/gh`, "MoMo expense tracker", "track mobile money spending" and "budget app Ghana". Adjust to what Search Console shows.
 14. **Review another budgeting app's onboarding and demo-account flow** once screenshots are available, and fold what works into the example-data mode.
-15. **Decide the voice.** The international site is plain and neutral. `/gh` keeps local flavour (MoMo, trotro, "where the month went"). Draft sample lines for both to agree the tone.
+15. **The voice** (decided). The international site is plain and calm: short, neutral sentences that translate well, no jokes. `/gh` keeps the same tone with light local flavour: MoMo, Telecel Cash, AT Money, trotro, data bundles, GH₵ amounts and networks by name. No Pidgin.
 16. **Translations later.** French and Swahili routes or languages arrive with those countries, from the same string files as the app.
 
 ## Fixes and housekeeping
@@ -661,7 +671,7 @@ The website is the link people share and the page search engines find. Its job i
 | 1 | Groundwork | 3–4 wks | Currency columns, minor units, accounts table and migration, MoneyFormatter, region setting, region-qualified provider IDs, product flavours, start extracting strings |
 | 2 | Parser core | 3–4 wks | Start with the generic-parser experiment (1–2 days). Then the `:parser-core` module, parser interface and registry, `RegionPack`, Ghana as `gh`, fixture runner, redaction script, CONTRIBUTING guide |
 | 2b | Foreign currencies in Ghana | about 1 wk | Dollar/pound/euro account alerts, accounts per currency, two-amount card payments |
-| 3 | Play submission | ~1 wk, then review | Runs in parallel with phase 2 |
+| 3 | Play submission | ~1 wk, then review | The full SMS app; runs in parallel with phase 2 |
 | 4 | Kenya | 2–3 wks + testers | M-Pesa rules, masked counterparties, dedupe on transaction code, KES pack, Kenyan keywords and merchants |
 | 4b | Totals and rates | 1.5–2 wks | Home currency, per-currency totals, Rates screen, optional conversion, budgets and recap |
 | 5 | Categories everywhere | 1–2 wks | Unicode matching, per-region keyword files, regional labels, region-aware prompts |
@@ -670,8 +680,8 @@ The website is the link people share and the page search engines find. Its job i
 | 7b | Example data | about 1 wk | "Explore with example data" at first launch, separate database, clear label; also feeds the Play video and website screenshots |
 | 8 | Share to Trackitt (SMS and email) | 1–2 wks | Share sheet in, preview, dedupe across SMS and email; needed by the no-SMS flavour |
 | 9 | Statement import | 3–4 wks per format | M-Pesa PDF first; the main feature of the no-SMS flavour |
-| 10 | iOS | 10–16 wks | Optional 1–2 week proof of concept first; the full app only with clear Android traction abroad |
-| any time | Protect the name | Days, plus registry time | Ghana trademark filing; reserve store listings |
+| 10 | iOS | 10–16 wks | Only with clear Android traction abroad; a 1–2 week proof of concept comes first then |
+| later | Protect the name | Days, plus registry time | Ghana trademark filing deferred (#95); reserve store listings |
 
 ## Risks and unknowns
 
@@ -687,16 +697,20 @@ The website is the link people share and the page search engines find. Its job i
 
 ## Decisions
 
-1. Is Kenya first, then Uganda/Zambia or Bangladesh, the right order? Or is there a market with ready contributors (friends, community groups, diaspora)?
-2. Should the full SMS app go to Play, with the no-SMS flavour only as a fallback?
-3. Should phases 1–2 start after the 23 December launch settles?
-4. iOS: wait for Android traction abroad, or build the 1–2 week proof of concept sooner?
-5. Should the Ghana trademark filing for "Trackitt" start now?
-6. Currencies: switch to whole minor units in the same migration (recommended)? And should foreign spending be counted in the home total by default, or only when the user turns it on (recommended)?
-7. What would Pro include, and when? It should never be needed for the core: reading SMS, categories, budgets, backups.
-8. The mascot: give the cookie a face, or not?
-9. Where the website lives: an Ayko page, an Ayko subdomain, or its own international domain? (`/gh` serves Ghana either way.)
-10. Which Ghana product features come first? Payday cycle, hide amounts and lent/borrowed look like the quickest wins.
+All settled in December 2026 (#109). The sections above follow them.
+
+1. **Market order:** Kenya first, then Uganda or Zambia, or Bangladesh.
+2. **Google Play:** apply with the full SMS app and the SMS permission declaration. The no-SMS flavour goes to Play only if Google refuses. Website downloads continue either way.
+3. **When phases 1–2 start:** after the 23 December launch settles. Fix what the launch turns up first, then start in early January 2027.
+4. **iOS:** wait for Android traction abroad. No proof of concept before then.
+5. **Ghana trademark:** not now. Revisit later (#95).
+6. **Currencies:** switch to whole minor units in the same migration. Foreign spending counts in the home total only when the user turns conversion on.
+7. **Pro:** none yet. Decide what it includes once the on-device AI features and reports exist; donations or sponsorship meanwhile. The core (reading SMS, categories, budgets, backups) never needs it.
+8. **Mascot:** the cookie gets a face.
+9. **Website:** its own domain, trackitt.app, hosted on Vercel. `/gh` serves Ghana.
+10. **First Ghana features:** payday budget month (#57), hide amounts (#58, #59), money lent and borrowed (#60) and recurring payments (#61).
+
+Also decided: the website voice (#94), described under "Website".
 
 ## Issue list
 
@@ -770,7 +784,7 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Hide amounts (Product features)
 - [ ] Leave amounts out of notifications, as a setting (Product features)
 - [ ] Money lent and borrowed (Product features)
-- [ ] Recurring payments (Product features)
+- [ ] Recurring payments, on a wall-calendar screen with a page-flip between months (Product features)
 - [ ] Groups for events (Product features)
 - [ ] Onboarding steps overview and home-currency choice (Product features)
 - [ ] Budget empty state with smart defaults (Product features)
@@ -779,7 +793,7 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Monthly and yearly PDF reports (Product features)
 - [ ] Merge duplicate accounts (Product features)
 - [ ] Savings goals (Product features)
-- [ ] Decide on the mascot, then use it across the app and the website (Product features, Website)
+- [ ] Draw the mascot (the cookie, with a face), then use it across the app and the website (Product features, Website)
 
 **Backups**
 - [ ] Verify Drive backup, the weekly automatic backup and restore end to end on a test device (Backups)
@@ -804,16 +818,16 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Mac app, later (iOS)
 
 **Website**
-- [ ] Revise the Paper design system: split international from `/gh` copy and rules (Website)
-- [ ] Page designs in Paper: international home and `/gh` (Website)
-- [ ] Decide the domain and hosting (Website)
-- [ ] Build the site: `/`, `/gh`, privacy, check your download, install guide, FAQ, release notes (Website)
-- [ ] Country routing from the IP address at the Vercel edge, plus a cookie-free footer country picker (Website)
+- [x] Revise the Paper design system: split international from `/gh` copy and rules (Website)
+- [x] Page designs in Paper: international home and `/gh` (Website)
+- [x] Decide the domain and hosting (Website)
+- [x] Build the site: `/`, `/gh`, privacy, check your download, install guide, FAQ, release notes (Website)
+- [x] Country routing from the IP address at the Vercel edge, plus a cookie-free footer country picker (Website)
 - [ ] "Supported countries" and "Request your country" on the home page (Website)
-- [ ] SEO per route: titles, hreflang and x-default, structured data, sitemap, a share image per route (Website)
+- [x] SEO per route: titles, hreflang and x-default, structured data, sitemap, a share image per route (Website)
 - [ ] Monthly international article, weekly `/gh` article, and the Search Console routine (Website)
 - [ ] Review another app's onboarding and demo-account flow (Website)
-- [ ] Decide the voice for the international site and `/gh`, with sample lines (Website)
+- [x] Decide the voice for the international site and `/gh`, with sample lines (Website)
 
 **Name and trust**
 - [ ] File a Ghana trademark for "Trackitt" (Protecting the name)
@@ -824,12 +838,12 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Half-linked own transfer between a wallet and a bank (Fixes)
 - [ ] Telephony `uses-feature` for the lint warning; lint in CI (Fixes)
 - [ ] Releasing guide: the dev-key line versus CI (Fixes)
-- [ ] Debug-to-release move: note in the app and install guide (Fixes)
+- [x] Debug-to-release move: note in the app and install guide (Fixes)
 - [ ] Fingerprint prompt in landscape: wait for a tap? (Fixes)
 - [ ] CI: release build, lint, and migration tests on an emulator (Fixes)
 - [ ] Find out why a pull request merged without CI, and require checks (Fixes)
 - [ ] Delete stale branches (Fixes)
-- [ ] Squash-merge this roadmap and delete its branch (Fixes)
+- [x] Squash-merge this roadmap and delete its branch (Fixes)
 
 ## Sources
 
