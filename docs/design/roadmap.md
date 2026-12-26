@@ -533,7 +533,16 @@ These came from studying other money apps' onboarding, home, planning and settin
 1. **Budget month starts on payday.** The user picks the day their budget month starts (for example the 25th), because many salaries land before month-end and a calendar month splits one pay period in two. Home, budgets and insights use that cycle, and Home shows "28 days left".
 2. **Hide amounts.** An eye button on Home turns totals and balances into "••••", for using the app in public (trotro, church, the office). It's remembered until switched back. Notifications need the same care: if the phone shows full notification content on the lock screen, Trackitt's budget and new-payment notifications show amounts there. Add a setting to leave amounts out of notifications.
 3. **Money lent and borrowed.** Mark a payment as a loan to or from someone, see who owes what, and mark it repaid. Lending to family and friends is common, and today it's just a transfer.
-4. **Recurring payments.** Rent, school fees, data bundles and subscriptions are detected or set up by hand. Due dates are shown, and cash ones can be added automatically.
+4. **Recurring payments.** Rent, school fees, data bundles and subscriptions are detected or set up by hand. Due dates are shown, and cash ones can be added automatically. **The screen is a wall calendar, and this interaction is required, not optional:**
+   - **Header:** a big total, "₵X left to pay this month". On any other month it reads "₵X due in February".
+   - **The calendar is drawn as a wall calendar:** a white card with a row of spiral binding rings along its top edge, the month and year, and arrows to move between months.
+   - **Each due date shows the payment's icon** as a small rounded tile in that day's cell, with the day number as a small badge on its corner. A payment already made this month gets a small green tick. Today is a filled dark circle.
+   - **Changing month flips the page.** Tapping an arrow or swiping turns the current month's page up and over the rings, as when you flip a wall calendar, with the next month already underneath. It's a real rotation around the top edge, with shading as the page lifts, in about 450ms. Going back flips the page down again.
+   - **The new month settles in:** its icons pop in with a small overshoot, a few milliseconds apart. The total rolls digit by digit to the new month's amount, and its label crossfades ("left to pay this month" becomes "due in February").
+   - **"Upcoming" sits below the calendar:** the next payments in date order, with icon, name, date and amount. Rows slide to their new places when the month changes.
+   - **Tapping an icon** opens that payment.
+   - **With "Remove animations" on,** the page crossfades instead of flipping and the total changes without rolling.
+   - **Icons:** Trackitt has no internet access, so icons are bundled or drawn: category icons, or the payee's initial on a coloured tile. Never downloaded logos.
 5. **Groups for events.** Tag payments from different categories to a wedding, funeral, trip or project, and see the event's total.
 6. **Onboarding that says what's coming.** The first screen lists the steps ahead (your currency, SMS access, the first scan, notifications) and asks for the home currency, defaulting from the region. It ties in with "Multiple currencies" and "Try it with example data".
 7. **"Didn't find your bank? Request it."** When a scan finds nothing, or a sender keeps failing to parse, offer a button that opens a ready-made "add my bank or wallet" request. The request asks for a sample message run through the redaction tool first. It feeds the contributor workflow.
@@ -565,6 +574,7 @@ A Pro tier is allowed in the main edition, as long as the core stays free: readi
   - goals;
   - downloadable AI models.
 - **Honest framing works.** One app says "Built by a solo dev — Pro funds what's next", which reads as trustworthy rather than pushy.
+- **When Pro comes, its upgrade screen is animated with the same care** as onboarding: a short, lively preview of what Pro adds, never a wall that blocks the core.
 - **Decided: no Pro yet.** What goes in it is decided once the on-device AI features and reports exist. Until then, donations or sponsorship.
 
 ## Backups
@@ -774,7 +784,7 @@ Each line becomes one GitHub issue, labelled by group. The section named in brac
 - [ ] Hide amounts (Product features)
 - [ ] Leave amounts out of notifications, as a setting (Product features)
 - [ ] Money lent and borrowed (Product features)
-- [ ] Recurring payments (Product features)
+- [ ] Recurring payments, on a wall-calendar screen with a page-flip between months (Product features)
 - [ ] Groups for events (Product features)
 - [ ] Onboarding steps overview and home-currency choice (Product features)
 - [ ] Budget empty state with smart defaults (Product features)
