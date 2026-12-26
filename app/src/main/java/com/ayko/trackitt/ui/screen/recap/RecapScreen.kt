@@ -4,8 +4,6 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
-import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.SideEffect
@@ -69,6 +67,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ayko.trackitt.service.recap.YearRecap
+import com.ayko.trackitt.ui.component.rememberReduceMotion
 import com.ayko.trackitt.ui.theme.TrackittBodyFamily
 import kotlinx.coroutines.flow.collectLatest
 
@@ -93,12 +92,7 @@ fun RecapScreen(year: Int, onClose: () -> Unit) {
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val context = LocalContext.current
-    val reduceMotion = remember {
-        val animationsOff = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-        val screenReader = context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
-        animationsOff || screenReader
-    }
+    val reduceMotion = rememberReduceMotion()
 
     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
         when (val current = state) {

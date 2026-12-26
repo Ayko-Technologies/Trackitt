@@ -119,6 +119,8 @@ fun MonthChart(
                 }
 
                 if (empty) {
+                    // A slow breath says "waiting"; with animations off it simply stays still.
+                    val still = rememberReduceMotion()
                     val breathe = rememberInfiniteTransition(label = "breathe")
                     val ghostHeights = listOf(0.82f, 0.60f, 0.46f, 0.26f)
 
@@ -132,7 +134,7 @@ fun MonthChart(
                         ghostHeights.forEachIndexed { i, h ->
                             val pulse by breathe.animateFloat(
                                 initialValue = h,
-                                targetValue = h - 0.06f,
+                                targetValue = if (still) h else h - 0.06f,
                                 animationSpec = infiniteRepeatable(
                                     animation = tween(1800 + i * 200, easing = FastOutSlowInEasing),
                                     repeatMode = RepeatMode.Reverse,
@@ -151,7 +153,7 @@ fun MonthChart(
 
                     val bobY by breathe.animateFloat(
                         initialValue = 0f,
-                        targetValue = -8f,
+                        targetValue = if (still) 0f else -8f,
                         animationSpec = infiniteRepeatable(
                             animation = tween(1200, easing = FastOutSlowInEasing),
                             repeatMode = RepeatMode.Reverse,
